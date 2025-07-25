@@ -7,6 +7,7 @@ import { Icons } from "@/components/ui/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GitHubStarButton } from "@/components/ui/github-star-button";
+import Newsletter from "@/components/Newsletter";
 import CodeEditor from "@/components/CodeEditor";
 
 export default function Home() {
@@ -39,7 +40,7 @@ export default function Home() {
 
           <div className="flex items-center gap-4">
             <h2 className="text-2xl text-gray-400 items-center">Code Editor</h2>
-            </div>
+          </div>
 
           {/* Right: Buttons */}
           <div className="flex items-center gap-4">
@@ -63,15 +64,18 @@ export default function Home() {
 
         </main>
 
-        {/* Fixed button in the bottom right corner */}
-        <div
-                  className="sm:fixed sm:bottom-4 sm:right-4 relative mt-8 sm:mt-0 mb-4"
-                >
-                  <Link href="https://github.com/Kishan-Patel-dev">
-                    <AnimatedShinyTextDemo />
-                  </Link>
-                </div>
+        {/* Creator Button - hidden on mobile */}
+        <div className="hidden sm:block sm:fixed sm:bottom-4 sm:left-4">
+          <Link href="https://github.com/Kishan-Patel-dev">
+            <AnimatedShinyTextDemo />
+          </Link>
         </div>
+
+        {/* Newsletter - hidden on mobile */}
+        <div className="hidden sm:block sm:fixed sm:bottom-4 sm:right-4">
+          <Newsletter />
+        </div>
+      </div>
     </>
   )
 }

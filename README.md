@@ -121,21 +121,8 @@ src/
    ```bash
    cp .env.example .env.local
    ```
-   
-   Fill in your environment variables:
-   ```env
-   NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-   NEXT_PUBLIC_SITE_URL=http://localhost:3000
-   ```
 
-4. **Set up Supabase**
-   - Create a new Supabase project
-   - Run the SQL scripts in `supabase-database-policies.sql`
-   - Configure storage policies using `supabase-storage-policies.sql`
-   - Run the storage setup script: `node setup-storage.js`
-
-5. **Run the development server**
+4. **Run the development server**
    ```bash
    npm run dev
    # or
@@ -144,7 +131,7 @@ src/
    pnpm dev
    ```
 
-6. **Open your browser**
+5. **Open your browser**
    Navigate to [http://localhost:3000](http://localhost:3000)
 
 ## 🌐 Deployment
@@ -165,8 +152,6 @@ src/
 
 ### Environment Variables for Production
 ```env
-NEXT_PUBLIC_SUPABASE_URL=your_production_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_production_supabase_anon_key
 NEXT_PUBLIC_SITE_URL=https://your-domain.com
 ```
 

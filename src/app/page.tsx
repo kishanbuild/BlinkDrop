@@ -54,15 +54,23 @@ export default function Home() {
         <header className="relative z-10 container mx-auto px-4 py-4 flex flex-col sm:flex-row items-center justify-between backdrop-blur-md bg-white/5 rounded-3xl shadow-xl border border-white/10 gap-4 sm:gap-0">
           {/* Left: Logo & Title */}
           <div className="flex items-center gap-3">
-            <div className="animate-bounce">
-              <Image src="/BlinkDrop.gif" width={40} height={40} alt="BlinkDrop logo" className="drop-shadow-md" />
-            </div>
-            <h1 className="text-3xl sm:text-4xl font-bold bg-gradient-to-r from-blue-400 via-blue-600 to-blue-800 bg-clip-text text-transparent animate-pulse">
+            <motion.div
+              className="drop-shadow-md"
+              animate={{ rotate: [0, 5, -5, 0] }}
+              transition={{ repeat: Infinity, repeatType: "reverse", duration: 2 }}
+            >
+              <Image src="/BlinkDrop.gif" width={40} height={40} alt="BlinkDrop logo" />
+            </motion.div>
+            <motion.h1
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              className="text-3xl sm:text-4xl font-bold text-transparent bg-gradient-to-r from-blue-400 via-blue-600 to-blue-800 bg-clip-text">
               Blink
-              <span className="ml-1 bg-gradient-to-r from-gray-100 to-gray-400 bg-clip-text text-transparent">
+              <span className="ml-1 text-transparent bg-gradient-to-r from-gray-100 to-gray-400 bg-clip-text">
                 Drop
               </span>
-            </h1>
+            </motion.h1>
           </div>
 
           {/* Right: Buttons */}

@@ -17,6 +17,8 @@ import { Icons } from "@/components/ui/icons";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { GitHubStarButton } from "@/components/ui/github-star-button";
+import { InteractiveHoverButton } from "@/components/ui/hoverbutton";
+import Newsletter from "@/components/Newsletter";
 import Confetti from 'react-confetti';
 
 const supabase = createClient();
@@ -147,7 +149,7 @@ export default function BlinkDrop() {
           </div>
           <div className="flex items-center gap-4">
             <h2 className="text-2xl text-gray-400 items-center">Notepad</h2>
-            </div>
+          </div>
 
           {/* Right: Buttons */}
           <div className="flex items-center gap-4">
@@ -170,16 +172,13 @@ export default function BlinkDrop() {
           <div className="w-full max-w-8xl bg-gray-800 rounded-xl shadow-md overflow-hidden h-full flex flex-col">
             <div className="sticky top-0 z-10 p-4 bg-gray-800 flex justify-between items-center border-b border-gray-700 bg-muted border-border/75 dark:border-border/50 gap-y-2 h-12 px-4">
               <div className="flex flex-row gap-x-2">
-              <div className="size-3 rounded-full bg-red-500"></div>
-              <div className="size-3 rounded-full bg-yellow-500"></div>
-              <div className="size-3 rounded-full bg-green-500"></div>
-            </div>
-              <Button
-                onClick={handleShare}
-                className="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-2xl transition-colors"
-              >
-                {loading ? 'Sharing...' : 'Share'}
-              </Button>
+                <div className="size-3 rounded-full bg-red-500"></div>
+                <div className="size-3 rounded-full bg-yellow-500"></div>
+                <div className="size-3 rounded-full bg-green-500"></div>
+              </div>
+              <InteractiveHoverButton onClick={handleShare} loading={loading}>
+                Share
+              </InteractiveHoverButton>
             </div>
             <div className="flex-1 overflow-hidden">
               <CodeMirror
@@ -244,10 +243,16 @@ export default function BlinkDrop() {
           </div>
         </Modal>
 
-        <div className="absolute bottom-4 right-4 z-10">
+        {/* Creator Button - hidden on mobile */}
+        <div className="hidden sm:block sm:fixed sm:bottom-4 sm:left-4">
           <Link href="https://github.com/Kishan-Patel-dev">
             <AnimatedShinyTextDemo />
           </Link>
+        </div>
+
+        {/* Newsletter - hidden on mobile */}
+        <div className="hidden sm:block sm:fixed sm:bottom-4 sm:right-4">
+          <Newsletter />
         </div>
       </div>
 

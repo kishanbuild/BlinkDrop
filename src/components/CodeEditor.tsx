@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { motion, AnimatePresence } from 'framer-motion';
 import { IconQrcode, IconCopy, IconDownload, IconX } from '@tabler/icons-react';
 import GenerateShortUrl from '@/lib/actionShortUrl';
+import { InteractiveHoverButton } from '@/components/ui/hoverbutton';
 import { createClient } from '@/lib/client';
 import Confetti from 'react-confetti';
 
@@ -178,13 +179,9 @@ export default function CodeEditorNoteSharing() {
             </SelectContent>
           </Select>
         </div>
-
-        <Button
-          onClick={handleShare}
-          className="bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 transition-colors rounded-2xl"
-        >
-          {loading ? 'Sharing...' : 'Share'}
-        </Button>
+        <InteractiveHoverButton onClick={handleShare} loading={loading}>
+          Share
+        </InteractiveHoverButton>
       </div>
 
       <div className="flex-1 overflow-hidden max-h-[calc(100vh-200px)]">
