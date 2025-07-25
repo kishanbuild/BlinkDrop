@@ -5,7 +5,7 @@
 
 BlinkDrop is a modern, lightning-fast file sharing platform that lets you upload any file, generate QR codes or short links, and share instantly across all your devices. No sign-ups, no friction, just pure simplicity.
 
-![BlinkDrop Preview](./public/og-image.png)
+![BlinkDrop Preview](./public/)
 
 ## 🚀 Quick Start
 
