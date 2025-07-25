@@ -1,0 +1,8 @@
+{
+    "name": "BlinkDrop",
+    "short_name": "App",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#000080",
+    "description": "File Sharing App"
+}
