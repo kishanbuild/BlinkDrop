@@ -133,8 +133,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "BlinkDrop - Lightning Fast & Secure File Sharing",
-    description: "Instantly share files with secure, fast, and easy-to-use platform featuring QR code support.",
+    title: "BlinkDrop - Share Files in a Blink.",
+    description: "Share files instantly with BlinkDrop. Secure, fast, and easy-to-use file sharing platform with QR code support and instant downloads.",
     images: ["/og-image.png"],
     creator: "@Kishan_Patel-dev",
     site: "@Kishan_Patel-dev",
