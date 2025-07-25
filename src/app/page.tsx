@@ -77,7 +77,7 @@ export default function Home() {
           <div className="flex items-center gap-3">
             <GitHubStarButton />
             <Link
-              href="https://x.com/Kishan_Patel-dev"
+              href="https://x.com/KishanPatel_dev"
               target="_blank"
               rel="noreferrer"
               aria-label="Follow Kishan on Twitter"
