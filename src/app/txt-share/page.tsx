@@ -6,7 +6,6 @@ import Image from 'next/image';
 import CodeMirror from '@uiw/react-codemirror';
 import { markdown } from '@codemirror/lang-markdown';
 import { githubDark } from '@uiw/codemirror-theme-github';
-import { Button } from '@/components/ui/button';
 import { IconQrcode, IconCopy, IconDownload } from '@tabler/icons-react';
 import { AnimatedShinyTextDemo } from '@/components/CreatorButton';
 import { Dock } from '@/components/Dock';
@@ -53,7 +52,6 @@ const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children }) => (
 );
 export default function BlinkDrop() {
   const [noteContent, setNoteContent] = useState("# Welcome to BlinkDrop\n\nStart typing your note here...");
-  const [isDarkMode, setIsDarkMode] = useState(true);
   const [shortUrl, setShortUrl] = useState('');
   const [dataUrl, setDataUrl] = useState('');
   const [showQR, setShowQR] = useState(true);
@@ -170,7 +168,7 @@ export default function BlinkDrop() {
           <Dock />
 
           <div className="w-full max-w-8xl bg-gray-800 rounded-xl shadow-md overflow-hidden h-full flex flex-col">
-            <div className="sticky top-0 z-10 p-4 bg-gray-800 flex justify-between items-center border-b border-gray-700 bg-muted border-border/75 dark:border-border/50 gap-y-2 h-12 px-4">
+            <div className="sticky top-0 z-10 p-4 bg-gray-800 flex justify-between items-center border-b border-gray-700 bg-muted border-border/75 gap-y-2 h-12 px-4">
               <div className="flex flex-row gap-x-2">
                 <div className="size-3 rounded-full bg-red-500"></div>
                 <div className="size-3 rounded-full bg-yellow-500"></div>

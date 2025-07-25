@@ -148,7 +148,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onChange }) => {
             errorMessage = err.message;
         } else if (typeof err === 'object' && err !== null) {
             // Handle Supabase errors
-            const supabaseError = err as any;
+            const supabaseError = err as { message?: string; error?: string };
             if (supabaseError.message) {
                 errorMessage = supabaseError.message;
             } else if (supabaseError.error) {
@@ -362,6 +362,7 @@ export const FileUpload: React.FC<FileUploadProps> = ({ onChange }) => {
                           className="flex justify-center overflow-hidden"
                         >
                           <div className="relative w-48 h-48">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
                               src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
                                 downloadUrl

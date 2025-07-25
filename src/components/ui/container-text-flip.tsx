@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect, useId } from "react";
-
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -28,11 +27,10 @@ export function ContainerTextFlip({
   const id = useId();
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
   const [width, setWidth] = useState(100);
-  const textRef = React.useRef(null);
+  const textRef = React.useRef<HTMLDivElement>(null);
 
   const updateWidthForWord = () => {
     if (textRef.current) {
-      // @ts-ignore
       const textWidth = textRef.current.scrollWidth;
       // Responsive padding based on screen size
       const isMobile = window.innerWidth < 640; // sm breakpoint
@@ -57,6 +55,16 @@ export function ContainerTextFlip({
   }, [currentWordIndex]);
 
   useEffect(() => {
+    // Handle window resize
+    const handleResize = () => {
+      updateWidthForWord();
+    };
+
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  useEffect(() => {
     const intervalId = setInterval(() => {
       setCurrentWordIndex((prevIndex) => (prevIndex + 1) % words.length);
       // Width will be updated in the effect that depends on currentWordIndex
@@ -72,8 +80,9 @@ export function ContainerTextFlip({
       animate={{ width }}
       transition={{ duration: animationDuration / 2000 }}
       className={cn(
-          "relative inline-block mx-2 sm:mx-4 lg:mx-6 rounded-lg pt-1 sm:pt-2 px-2 sm:px-3 lg:px-4 pb-1 sm:pb-2 bg-gradient-to-b from-blue-400 to-gray-900/80 text-center font-bold text-white text-4xl sm:text-5xl lg:text-7xl lg:text-left md:text-5xl leading-tight lg:leading-sung",
-          "[background:linear-gradient(to_bottom,#60A5FA,#1E40AF)]",
+        "relative inline-block mx-2 sm:mx-4 lg:mx-6 rounded-lg pt-1 sm:pt-2 px-2 sm:px-3 lg:px-4 pb-1 sm:pb-2 bg-gradient-to-b from-blue-400 to-gray-900/80 text-center font-bold text-white lg:text-left text-2xl sm:text-4xl md:text-5xl lg:text-7xl leading-tight lg:leading-sung",
+        "[background:linear-gradient(to_bottom,#60A5FA,#1E40AF)]",
+        className
       )}
       key={words[currentWordIndex]}
     >
