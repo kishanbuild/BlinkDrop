@@ -181,7 +181,7 @@ export default function RootLayout({
         <meta property="og:title" content="BlinkDrop – Instantly Share Files via QR or URL" />
         <meta property="og:description" content="No signup. Just drop files and share instantly with a QR code or short link." />
         <meta property="og:image" content="/og-image.png" />
-        <meta property="og:url" content="https://blinkdrop.xyz" />
+        <meta property="og:url" content="https://blinkdrop.vercel.app/" />
         <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary_large_image" />
         <meta name="twitter:title" content="BlinkDrop – Instantly Share Files" />
