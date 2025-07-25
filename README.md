@@ -1,11 +1,12 @@
 <div align="center">
+
 ![BlinkDrop Logo](./public/Logo.png)
 
 # ⚡ BlinkDrop
 
 ### **Share Files, Images, Videos, Text, Code, Zip... In a Blink.**
 
-[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-View_Project-blue?style=for-the-badge)](https://your-domain.com)
+[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-View_Project-blue?style=for-the-badge)](https://blinkdrop.vercel.app/)
 [![GitHub](https://img.shields.io/badge/📂_Source_Code-View_on_GitHub-black?style=for-the-badge)](https://github.com/Kishan-Patel-dev/BlinkDrop)
 
 
@@ -40,7 +41,7 @@
 
 <div align="center">
 
-### 🌐 **[View Live Application](https://your-domain.com)**
+### 🌐 **[View Live Application](https://blinkdrop.vercel.app/)**
 
 *Experience the full functionality in production*
 
@@ -212,8 +213,8 @@ BlinkDrop/
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/Kishan-Patel-dev/ThunderShare.git
-   cd ThunderShare
+   git clone https://github.com/Kishan-Patel-dev/BlinkDrop.git
+   cd BlinkDrop
    ```
 
 2. **Install dependencies**
@@ -262,35 +263,6 @@ BlinkDrop/
 ```env
 NEXT_PUBLIC_SITE_URL=https://your-domain.com
 ```
-
-## 🎨 Customization
-
-### Fonts
-The project uses Google Fonts with the following setup:
-- **Sora**: For headings and logos (`font-heading`)
-- **Inter**: For body text and UI elements (`font-body`)
-- **IBM Plex Mono**: For code and monospaced content (`font-mono`)
-
-### Styling
-- Tailwind CSS for styling with custom color palette
-- Dark theme optimized for file sharing
-- Responsive design with mobile-first approach
-- Custom animations and micro-interactions
-
-### Components
-All components are built with:
-- TypeScript for type safety
-- Responsive design principles
-- Accessibility best practices
-- Smooth animations with Framer Motion
-
-## 📊 Analytics
-
-The project includes [Vercel Analytics](https://vercel.com/analytics) for tracking:
-- Page views and user interactions
-- File upload success rates
-- Performance metrics
-- User engagement data
 
 ## 🤝 Contributing
 

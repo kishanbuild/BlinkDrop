@@ -16,6 +16,7 @@ import { IconQrcode, IconCopy, IconDownload } from '@tabler/icons-react';
 import GenerateShortUrl from '@/lib/actionShortUrl';
 import { InteractiveHoverButton } from '@/components/ui/hoverbutton';
 import { createClient } from '@/lib/client';
+import Image from 'next/image';
 import Confetti from 'react-confetti';
 
 const supabase = createClient();
@@ -246,7 +247,7 @@ export default function CodeEditorNoteSharing() {
                 exit={{ opacity: 0, height: 0 }}
                 className="flex justify-center overflow-hidden"
               >
-                <img
+                <Image
                   src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
                     shortUrl || dataUrl
                   )}&color=FFFFFF&bgcolor=000000`}

@@ -228,7 +228,7 @@ export default function BlinkDrop() {
                   exit={{ opacity: 0, height: 0 }}
                   className="flex justify-center overflow-hidden"
                 >
-                  <img
+                  <Image
                     src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
                       shortUrl || dataUrl
                     )}&color=FFFFFF&bgcolor=000000`}
