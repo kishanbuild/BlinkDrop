@@ -283,6 +283,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 **Kishan Patel**
 - GitHub: [@Kishan-Patel-dev](https://github.com/Kishan-Patel-dev)
 - Twitter: [@Kishan_Patel-dev](https://x.com/KishanPatel_dev)
+- Linkedin: [@Kishan-patel-dev](https://www.linkedin.com/in/kishan-patel-dev/)
 
 ## 🏆 **Project Recognition & Results**
 
