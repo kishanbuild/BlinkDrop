@@ -326,7 +326,11 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - [Framer Motion](https://www.framer.com/motion/) for smooth animations
 
 </div>
+
+
 ---
+
+
 
 <div align="center">
   <p>Made with ❤️ by <a href="https://github.com/Kishan-Patel-dev">Kishan Patel</a></p>
