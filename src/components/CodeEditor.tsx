@@ -1,64 +1,88 @@
-'use client';
+"use client";
 
-import React, { useState, useCallback } from 'react';
-import CodeMirror from '@uiw/react-codemirror';
-import { javascript } from '@codemirror/lang-javascript';
-import { python } from '@codemirror/lang-python';
-import { java } from '@codemirror/lang-java';
-import { cpp } from '@codemirror/lang-cpp';
-import { rust } from '@codemirror/lang-rust';
-import { go } from '@codemirror/lang-go';
-import { php } from '@codemirror/lang-php';
-import { githubDark } from '@uiw/codemirror-theme-github';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { motion, AnimatePresence } from 'framer-motion';
-import { IconQrcode, IconCopy, IconDownload } from '@tabler/icons-react';
-import GenerateShortUrl from '@/lib/actionShortUrl';
-import { InteractiveHoverButton } from '@/components/ui/hoverbutton';
-import { createClient } from '@/lib/client';
-import Image from 'next/image';
-import Confetti from 'react-confetti';
+import React, { useCallback, useEffect, useState } from "react";
+import CodeMirror from "@uiw/react-codemirror";
+import { javascript } from "@codemirror/lang-javascript";
+import { python } from "@codemirror/lang-python";
+import { java } from "@codemirror/lang-java";
+import { cpp } from "@codemirror/lang-cpp";
+import { rust } from "@codemirror/lang-rust";
+import { go } from "@codemirror/lang-go";
+import { php } from "@codemirror/lang-php";
+import { githubDark } from "@uiw/codemirror-theme-github";
+import Confetti from "react-confetti";
+import { IconKey, IconLock, IconLockOpen } from "@tabler/icons-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { InteractiveHoverButton } from "@/components/ui/hoverbutton";
+import { ShareResultModal } from "@/components/ShareResultModal";
+import { uploadAndShare, type ShareUploadOutput } from "@/lib/share";
+import { cn } from "@/lib/utils";
 
-const supabase = createClient();
-interface ModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  children: React.ReactNode;
-}
-const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children }) => (
-  <AnimatePresence>
-    {isOpen && (
-      <motion.div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-lg"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
-      >
-        <motion.div
-          className="bg-secondary/60 rounded-xl p-6 w-full max-w-md relative shadow-2xl border border-gray-700"
-          initial={{ scale: 0.8 }}
-          animate={{ scale: 1 }}
-          exit={{ scale: 0.8 }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {children}
-        </motion.div>
-      </motion.div>
-    )}
-  </AnimatePresence>
-);
+const LANGUAGE_DEFAULTS: Record<string, { ext: string; sample: string }> = {
+  typescript: {
+    ext: "ts",
+    sample: `export function greet(name: string): string {\n  return \`BlinkDrop -> \${name}\`;\n}\n\nconsole.log(greet("World"));`,
+  },
+  javascript: {
+    ext: "js",
+    sample: "console.log('Hello, BlinkDrop!');",
+  },
+  python: {
+    ext: "py",
+    sample: "def greet(name: str) -> str:\n    return f'BlinkDrop -> {name}'\n\nprint(greet('World'))",
+  },
+  java: {
+    ext: "java",
+    sample:
+      'public class Main {\n    public static void main(String[] args) {\n        System.out.println("BlinkDrop!");\n    }\n}',
+  },
+  cpp: {
+    ext: "cpp",
+    sample:
+      '#include <iostream>\n\nint main() {\n    std::cout << "BlinkDrop!" << std::endl;\n    return 0;\n}',
+  },
+  rust: {
+    ext: "rs",
+    sample: 'fn main() {\n    println!("BlinkDrop!");\n}',
+  },
+  go: {
+    ext: "go",
+    sample:
+      'package main\n\nimport "fmt"\n\nfunc main() {\n    fmt.Println("BlinkDrop!")\n}',
+  },
+  php: {
+    ext: "php",
+    sample: '<?php\necho "BlinkDrop!";\n?>',
+  },
+};
 
 export default function CodeEditorNoteSharing() {
-  const [code, setCode] = useState("console.log('Hello, World!');");
-  const [language, setLanguage] = useState('javascript');
-  const [shortUrl, setShortUrl] = useState('');
-  const [dataUrl, setDataUrl] = useState('');
-  const [showQR, setShowQR] = useState(true);
-  const [error, setError] = useState('');
+  const [code, setCode] = useState(LANGUAGE_DEFAULTS.typescript.sample);
+  const [language, setLanguage] = useState("typescript");
+  const [encryptEnabled, setEncryptEnabled] = useState(true);
+  const [usePassphrase, setUsePassphrase] = useState(false);
+  const [passphrase, setPassphrase] = useState("");
+  const [shareResult, setShareResult] = useState<ShareUploadOutput | null>(null);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showConfetti, setShowConfetti] = useState(false);
+  const [viewport, setViewport] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const updateSize = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+    };
+    updateSize();
+    window.addEventListener("resize", updateSize);
+    return () => window.removeEventListener("resize", updateSize);
+  }, []);
 
   const handleCodeChange = useCallback((value: string) => {
     setCode(value);
@@ -66,21 +90,12 @@ export default function CodeEditorNoteSharing() {
 
   const handleLanguageChange = (value: string) => {
     setLanguage(value);
-
-    const defaultCode = {
-      javascript: "console.log('BlinkDrop!');",
-      python: "print('BlinkDrop!')",
-      java: 'public class HelloWorld {\n    public static void main(String[] args) {\n        System.out.println("BlinkDrop!");\n    }\n}',
-      cpp: '#include <iostream>\n\nint main() {\n    std::cout << "BlinkDrop!" << std::endl;\n    return 0;\n}',
-      rust: 'fn main() {\n    println!("BlinkDrop!");\n}',
-      go: 'package main\n\nimport "fmt"\n\nfunc main() {\n    fmt.Println("BlinkDrop!")\n}',
-      php: '<?php\necho "BlinkDrop!";\n?>',
-    }[value];
-    setCode(defaultCode || '// Start coding here');
+    setCode(LANGUAGE_DEFAULTS[value]?.sample || "// Start coding here");
   };
 
   const getLanguageMode = () => {
     const modes = {
+      typescript: javascript({ jsx: true, typescript: true }),
       javascript: javascript({ jsx: true }),
       python: python(),
       java: java(),
@@ -94,104 +109,134 @@ export default function CodeEditorNoteSharing() {
 
   const handleShare = async () => {
     setLoading(true);
+    setError("");
     try {
       if (!code.trim()) {
-        setError('Code cannot be empty.');
-        setLoading(false);
-        return;
+        throw new Error("Code snippet cannot be empty.");
       }
 
-      const fileName = `code-${Date.now()}.txt`;
-      const { data, error: uploadError } = await supabase.storage
-        .from('files')
-        .upload(fileName, new Blob([code], { type: 'text/plain' }));
-
-      if (uploadError) {
-        console.error('Upload error:', uploadError);
-        throw new Error('Failed to upload code.');
+      if (encryptEnabled && usePassphrase && passphrase.trim().length < 4) {
+        throw new Error("Passphrase must be at least 4 characters long.");
       }
 
-      const { data: publicUrlData } = await supabase.storage.from('files').getPublicUrl(data.path);
+      const ext = LANGUAGE_DEFAULTS[language]?.ext || "txt";
+      const result = await uploadAndShare({
+        blob: new Blob([code], { type: "text/plain;charset=utf-8" }),
+        filename: `snippet.${ext}`,
+        mimeType: "text/plain",
+        encrypt: encryptEnabled,
+        passphrase: encryptEnabled && usePassphrase ? passphrase : undefined,
+      });
 
-      const publicUrl = publicUrlData.publicUrl;
-      setDataUrl(publicUrl);
-
-      const shortURL = await GenerateShortUrl(publicUrl);
-      setShortUrl(shortURL);
-
-      setError('');
+      setShareResult(result);
       setIsModalOpen(true);
       setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 5000); // Stop confetti after 5 seconds
-    } catch (err: unknown) {
-      if (err instanceof Error) {
-        console.error('Error sharing code:', err.message);
-        setError('Failed to share code. Please try again.');
-      } else {
-        console.error('Error sharing code:', err);
-        setError('An unknown error occurred. Please try again.');
-      }
+      setTimeout(() => setShowConfetti(false), 4500);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to share code snippet."
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const copyToClipboard = async () => {
-    try {
-      await navigator.clipboard.writeText(shortUrl || dataUrl);
-    } catch (err) {
-      console.error('Failed to copy:', err);
-    }
-  };
-
-  const toggleQR = () => {
-    setShowQR(!showQR);
-  };
-
   return (
-    <div className="w-full h-full bg-gray-800 rounded-xl shadow-md overflow-hidden flex flex-col">
-      {showConfetti && (
+    <div className="w-full bg-neutral-900/90 border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+      {showConfetti && viewport.width > 0 && (
         <div className="fixed inset-0 z-[60] pointer-events-none">
-          <Confetti width={window.innerWidth} height={window.innerHeight} />
+          <Confetti
+            width={viewport.width}
+            height={viewport.height}
+            recycle={false}
+            numberOfPieces={180}
+          />
         </div>
       )}
 
-      <div className="sticky top-0 z-10 p-4 bg-gray-800 flex justify-between items-center border-b border-gray-700 bg-muted border-border/75 dark:border-border/50 gap-y-2 h-12 px-4">
-        <div className="flex flex-row gap-x-2">
-              <div className="size-3 rounded-full bg-red-500"></div>
-              <div className="size-3 rounded-full bg-yellow-500"></div>
-              <div className="size-3 rounded-full bg-green-500"></div>
-            </div>
-        
-        <div className="flex items-center gap-4">
+      <div className="p-3 sm:px-4 bg-neutral-900 flex flex-wrap justify-between items-center border-b border-white/10 gap-3">
+        <div className="flex items-center gap-3">
+          <div className="flex flex-row gap-x-1.5">
+            <div className="size-3 rounded-full bg-red-500" />
+            <div className="size-3 rounded-full bg-yellow-500" />
+            <div className="size-3 rounded-full bg-green-500" />
+          </div>
+
           <Select onValueChange={handleLanguageChange} value={language}>
-            <SelectTrigger className="w-[120px] bg-gray-800 border-gray-700 text-gray-200 rounded-3xl">
+            <SelectTrigger className="w-[135px] bg-neutral-950 border-white/15 text-gray-200 rounded-xl h-9">
               <SelectValue placeholder="Language" />
             </SelectTrigger>
-            <SelectContent className="bg-gray-800 border-gray-400">
-              <SelectItem value="javascript" className="text-gray-200 hover:bg-gray-700">JavaScript</SelectItem>
-              <SelectItem value="python" className="text-gray-200 hover:bg-gray-700">Python</SelectItem>
-              <SelectItem value="java" className="text-gray-200 hover:bg-gray-700">Java</SelectItem>
-              <SelectItem value="cpp" className="text-gray-200 hover:bg-gray-700">C++</SelectItem>
-              <SelectItem value="rust" className="text-gray-200 hover:bg-gray-700">Rust</SelectItem>
-              <SelectItem value="go" className="text-gray-200 hover:bg-gray-700">Go</SelectItem>
-              <SelectItem value="php" className="text-gray-200 hover:bg-gray-700">PHP</SelectItem>
+            <SelectContent className="bg-neutral-900 border-white/15 text-gray-200">
+              <SelectItem value="typescript">TypeScript</SelectItem>
+              <SelectItem value="javascript">JavaScript</SelectItem>
+              <SelectItem value="python">Python</SelectItem>
+              <SelectItem value="java">Java</SelectItem>
+              <SelectItem value="cpp">C++</SelectItem>
+              <SelectItem value="rust">Rust</SelectItem>
+              <SelectItem value="go">Go</SelectItem>
+              <SelectItem value="php">PHP</SelectItem>
             </SelectContent>
           </Select>
         </div>
-        <InteractiveHoverButton onClick={handleShare} loading={loading}>
-          Share
-        </InteractiveHoverButton>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setEncryptEnabled((v) => !v)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium border transition-colors",
+              encryptEnabled
+                ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-300"
+                : "bg-neutral-950 border-white/15 text-gray-300"
+            )}
+          >
+            {encryptEnabled ? (
+              <IconLock className="w-3.5 h-3.5" />
+            ) : (
+              <IconLockOpen className="w-3.5 h-3.5" />
+            )}
+            {encryptEnabled ? "E2E Encrypted" : "Public Link"}
+          </button>
+
+          {encryptEnabled && (
+            <label className="inline-flex items-center gap-1.5 text-xs text-gray-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={usePassphrase}
+                onChange={(e) => setUsePassphrase(e.target.checked)}
+                className="rounded border-white/20 bg-neutral-950"
+              />
+              Passphrase
+            </label>
+          )}
+
+          {encryptEnabled && usePassphrase && (
+            <div className="relative">
+              <IconKey className="w-3.5 h-3.5 text-gray-500 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <input
+                type="password"
+                value={passphrase}
+                onChange={(e) => setPassphrase(e.target.value)}
+                placeholder="Passphrase"
+                className="w-36 rounded-xl border border-white/15 bg-neutral-950 pl-8 pr-2.5 py-1.5 text-xs text-white outline-none focus:border-blue-400"
+              />
+            </div>
+          )}
+
+          <InteractiveHoverButton onClick={handleShare} loading={loading}>
+            Share
+          </InteractiveHoverButton>
+        </div>
       </div>
 
-      <div className="flex-1 overflow-hidden max-h-[calc(100vh-200px)]">
+      <div className="flex-1 overflow-auto">
         <CodeMirror
           value={code}
-          height="550px"
+          height="520px"
           theme={githubDark}
           extensions={[getLanguageMode()]}
           onChange={handleCodeChange}
-          className="overflow-auto"
+          className="text-sm"
           basicSetup={{
             lineNumbers: true,
             foldGutter: true,
@@ -208,57 +253,22 @@ export default function CodeEditorNoteSharing() {
         />
       </div>
 
-      {error && <div className="text-red-500 p-4">{error}</div>}
-
-      <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)}>
-        <h2 className="text-2xl font-bold mb-6 text-blue-400">Code Shared Successfully!</h2>
-        <div className="space-y-6">
-          <div>
-            <p className="text-gray-300 mb-2">Shareable Link:</p>
-            <div className="flex items-center space-x-2 bg-gray-700 rounded-lg p-2">
-              <input
-                type="text"
-                value={shortUrl || dataUrl}
-                readOnly
-                className="bg-transparent text-white flex-grow outline-none"
-              />
-              <button onClick={copyToClipboard} className="text-blue-400 hover:text-blue-300 transition-colors" aria-label="Copy link">
-                <IconCopy size={20} />
-              </button>
-              <button onClick={toggleQR} className="text-blue-400 hover:text-blue-300 transition-colors" aria-label="Toggle QR code">
-                <IconQrcode size={20} />
-              </button>
-              <a
-                href={dataUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-blue-400 hover:text-blue-300 transition-colors"
-                aria-label="Download code"
-              >
-                <IconDownload size={20} />
-              </a>
-            </div>
-          </div>
-          <AnimatePresence>
-            {showQR && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="flex justify-center overflow-hidden"
-              >
-                <Image
-                  src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-                    shortUrl || dataUrl
-                  )}&color=FFFFFF&bgcolor=000000`}
-                  alt="QR Code"
-                  className="rounded-2xl shadow-lg"
-                />
-              </motion.div>
-            )}
-          </AnimatePresence>
+      {error && (
+        <div className="border-t border-red-500/30 bg-red-950/60 px-4 py-2.5 text-sm text-red-200">
+          {error}
         </div>
-      </Modal>
+      )}
+
+      <ShareResultModal
+        isOpen={isModalOpen && Boolean(shareResult)}
+        onClose={() => setIsModalOpen(false)}
+        title="Code Shared Successfully!"
+        shareUrl={shareResult?.shareUrl || ""}
+        rawUrl={shareResult?.rawUrl}
+        encrypted={shareResult?.encrypted}
+        encryptionMode={shareResult?.encryptionMode}
+        warning={shareResult?.shortLinkWarning}
+      />
     </div>
   );
 }

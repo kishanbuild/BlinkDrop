@@ -1,18 +1,33 @@
-import { cn } from "@/lib/utils";
-import React, { useState } from "react";
-import { IconUpload, IconX, IconQrcode, IconCopy, IconDownload } from "@tabler/icons-react";
-import { useDropzone, FileRejection } from "react-dropzone";
-import { createClient } from '@/lib/client';
-import { Alert, AlertDescription } from "@/components/ui/alert";
-import GenerateShortUrl from "@/lib/actionShortUrl";
-import { motion, AnimatePresence } from 'framer-motion';
-import Confetti from 'react-confetti';
-import JSZip from 'jszip';
+"use client";
 
-const supabase = createClient();
+import React, { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { useDropzone, FileRejection } from "react-dropzone";
+import Confetti from "react-confetti";
+import JSZip from "jszip";
+import {
+  IconKey,
+  IconLock,
+  IconLockOpen,
+  IconShare,
+  IconTrash,
+  IconUpload,
+  IconX,
+} from "@tabler/icons-react";
+import { cn } from "@/lib/utils";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { ShareResultModal } from "@/components/ShareResultModal";
+import { MAX_UPLOAD_BYTES, uploadAndShare, type ShareUploadOutput } from "@/lib/share";
+
 const mainVariant = {
   initial: { x: 0, y: 0 },
   animate: { x: 20, y: -20, opacity: 0.9 },
+};
+
+const formatFileSize = (bytes: number): string => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 };
 
 const secondaryVariant = {
@@ -23,401 +38,362 @@ const secondaryVariant = {
 interface FileUploadProps {
   onChange?: (files: File[]) => void;
 }
-interface ModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  children: React.ReactNode;
-}
-const Modal: React.FC<ModalProps> = ({ isOpen, onClose, children }) => (
-  <AnimatePresence>
-    {isOpen && (
-      <motion.div
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 backdrop-blur-md"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        onClick={onClose}
-      >
-        <motion.div
-          className="bg-secondary/80 rounded-xl p-6 w-full max-w-lg relative shadow-2xl border border-gray-700"
-          initial={{ scale: 0.8 }}
-          animate={{ scale: 1 }}
-          exit={{ scale: 0.8 }}
-          onClick={(e) => e.stopPropagation()} 
-        >
-          <button
-            onClick={onClose}
-            className="absolute top-4 right-4 p-1 rounded-full hover:bg-neutral-800 transition-colors text-gray-400 hover:text-gray-200"
-            aria-label="Close modal"
-          >
-            <IconX className="w-5 h-5" />
-          </button>
-          {children}
-        </motion.div>
-      </motion.div>
-    )}
-  </AnimatePresence>
-);
 
 export const FileUpload: React.FC<FileUploadProps> = ({ onChange }) => {
   const [files, setFiles] = useState<File[]>([]);
-  const [uploadStatus, setUploadStatus] = useState<"idle" | "uploading" | "complete" | "error">("idle");
-  const [downloadUrl, setDownloadUrl] = useState<string>("");
+  const [uploadStatus, setUploadStatus] = useState<
+    "idle" | "uploading" | "complete" | "error"
+  >("idle");
+  const [shareResult, setShareResult] = useState<ShareUploadOutput | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
   const [error, setError] = useState<string>("");
-  const [showQR, setShowQR] = useState<boolean>(true);
-  const [shortUrl, setShortUrl] = useState<string>("");
+  const [encryptEnabled, setEncryptEnabled] = useState<boolean>(true);
+  const [usePassphrase, setUsePassphrase] = useState<boolean>(false);
+  const [passphrase, setPassphrase] = useState<string>("");
   const [showConfetti, setShowConfetti] = useState(false);
+  const [viewport, setViewport] = useState({ width: 0, height: 0 });
+
+  useEffect(() => {
+    const updateSize = () => {
+      setViewport({ width: window.innerWidth, height: window.innerHeight });
+    };
+    updateSize();
+    window.addEventListener("resize", updateSize);
+    return () => window.removeEventListener("resize", updateSize);
+  }, []);
 
   const handleFileChange = (newFiles: File[]) => {
-    setFiles(prev => [...prev, ...newFiles]);
-    onChange?.(newFiles);
-    setDownloadUrl("");
+    setFiles((prev) => {
+      const next = [...prev, ...newFiles];
+      onChange?.(next);
+      return next;
+    });
+    setShareResult(null);
+    setIsModalOpen(false);
+    setUploadStatus("idle");
     setError("");
-    setShowQR(true);
   };
 
-  const createZipFile = async (files: File[]): Promise<Blob> => {
+  const createZipFile = async (selectedFiles: File[]): Promise<Blob> => {
     const zip = new JSZip();
-    
-    for (const file of files) {
+    for (const file of selectedFiles) {
       const arrayBuffer = await file.arrayBuffer();
       zip.file(file.name, arrayBuffer);
     }
-    
-    return await zip.generateAsync({ type: "blob" });
+    return zip.generateAsync({ type: "blob" });
   };
 
   const handleUpload = async (e: React.MouseEvent) => {
     e.stopPropagation();
     try {
       if (files.length === 0) {
-        throw new Error('Please select at least one file');
-    }
-    
-    setUploadStatus("uploading");
-    setError("");
-    
-    let uploadFile: File | Blob;
-    let fileName: string;
-    
-    if (files.length === 1) {
-        // Use the original filename but add random numbers and date
-        const fileExt = files[0].name.split('.').pop(); // Get file extension
-        const baseFileName = files[0].name.slice(0, -(fileExt?.length ?? 0) - 1); // Remove extension
-        const randomNum = Math.floor(Math.random() * 900 + 100); // Random 3-digit number
-        const today = new Date().toISOString().split('T')[0]; // Format: YYYY-MM-DD
-        fileName = `${baseFileName}-${randomNum}-${today}.${fileExt}`;
-        uploadFile = files[0];
-    } else {
-        // For multiple files, create a zip with random numbers and date
-        uploadFile = await createZipFile(files);
-        const randomNum = Math.floor(Math.random() * 900 + 100); // Random 3-digit number
-        const today = new Date().toISOString().split('T')[0]; // Format: YYYY-MM-DD
-        fileName = `archive-${randomNum}-${today}.zip`;
-    }
-    
-    const filePath = `public/${fileName}`;
-        const { error: uploadError } = await supabase.storage
-            .from('files')
-            .upload(filePath, uploadFile, {
-                cacheControl: '3600',
-                upsert: false,
-                contentType: files.length === 1 ? files[0].type : 'application/zip'
-            });
+        throw new Error("Please select at least one file.");
+      }
 
-        if (uploadError) {
-            throw uploadError;
-        }
+      if (encryptEnabled && usePassphrase && passphrase.trim().length < 4) {
+        throw new Error("Passphrase must be at least 4 characters long.");
+      }
 
-        const { data: { publicUrl } } = supabase.storage
-            .from('files')
-            .getPublicUrl(filePath);
+      setUploadStatus("uploading");
+      setError("");
 
-        const shortURL = await GenerateShortUrl(publicUrl);
-        setShortUrl(shortURL);
-        setDownloadUrl(publicUrl);
-        setUploadStatus("complete");
-        setShowConfetti(true);
-        setTimeout(() => setShowConfetti(false), 5000);
+      let payloadBlob: Blob;
+      let targetFilename: string;
+      let mimeType: string;
 
+      if (files.length === 1) {
+        payloadBlob = files[0];
+        targetFilename = files[0].name;
+        mimeType = files[0].type || "application/octet-stream";
+      } else {
+        payloadBlob = await createZipFile(files);
+        targetFilename = "blinkdrop-bundle.zip";
+        mimeType = "application/zip";
+      }
+
+      const result = await uploadAndShare({
+        blob: payloadBlob,
+        filename: targetFilename,
+        mimeType,
+        encrypt: encryptEnabled,
+        passphrase: encryptEnabled && usePassphrase ? passphrase : undefined,
+      });
+
+      setShareResult(result);
+      setIsModalOpen(true);
+      setUploadStatus("complete");
+      setShowConfetti(true);
+      setTimeout(() => setShowConfetti(false), 4500);
     } catch (err) {
-        console.error('Upload error:', err);
-        let errorMessage = 'Error uploading file';
-        
-        if (err instanceof Error) {
-            errorMessage = err.message;
-        } else if (typeof err === 'object' && err !== null) {
-            // Handle Supabase errors
-            const supabaseError = err as { message?: string; error?: string };
-            if (supabaseError.message) {
-                errorMessage = supabaseError.message;
-            } else if (supabaseError.error) {
-                errorMessage = supabaseError.error;
-            }
-        }
-        
-        // Provide helpful hints for common errors
-        if (errorMessage.includes('bucket') || errorMessage.includes('not found')) {
-            errorMessage = 'Storage bucket not found. Please check your Supabase storage setup.';
-        } else if (errorMessage.includes('permission') || errorMessage.includes('access')) {
-            errorMessage = 'Permission denied. Please check your Supabase storage policies.';
-        }
-        
-        setError(errorMessage);
-        setUploadStatus("error");
+      setError(err instanceof Error ? err.message : "Error uploading file.");
+      setUploadStatus("error");
     }
-};
-
+  };
 
   const removeFile = (index: number) => (e: React.MouseEvent) => {
     e.stopPropagation();
-    setFiles(prev => prev.filter((_, i) => i !== index));
-    if (files.length === 1) {
-      onChange?.([]);
-      setDownloadUrl("");
-      setError("");
-      setShowQR(false);
-    }
+    setFiles((prev) => {
+      const next = prev.filter((_, i) => i !== index);
+      onChange?.(next);
+      if (next.length === 0) {
+        setShareResult(null);
+        setIsModalOpen(false);
+        setUploadStatus("idle");
+        setError("");
+      }
+      return next;
+    });
   };
 
-  const copyToClipboard = async (e: React.MouseEvent) => {
+  const clearAll = (e: React.MouseEvent) => {
     e.stopPropagation();
-    try {
-      await navigator.clipboard.writeText(shortUrl);
-    } catch (err) {
-      console.error('Failed to copy:', err);
-    }
-  };
-
-  const toggleQR = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    setShowQR(!showQR);
+    setFiles([]);
+    onChange?.([]);
+    setShareResult(null);
+    setIsModalOpen(false);
+    setUploadStatus("idle");
+    setError("");
   };
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     multiple: true,
     noClick: false,
-    maxSize: 50 * 1024 * 1024,
+    maxSize: MAX_UPLOAD_BYTES,
     onDrop: handleFileChange,
     onDropRejected: (fileRejections: FileRejection[]) => {
-      const error = fileRejections[0]?.errors[0]?.message || "File upload failed";
-      setError(error);
+      const msg = fileRejections[0]?.errors[0]?.message || "File rejected (max 50 MB).";
+      setError(msg);
     },
   });
 
-  const getTotalSize = () => {
-    return files.reduce((acc, file) => acc + file.size, 0);
-  };
+  const totalSizeFormatted = formatFileSize(
+    files.reduce((acc, file) => acc + file.size, 0)
+  );
 
   return (
     <div className="w-full" {...getRootProps()}>
-      {showConfetti && (
+      {showConfetti && viewport.width > 0 && (
         <div className="fixed inset-0 z-[60] pointer-events-none">
-          <Confetti width={window.innerWidth} height={window.innerHeight} />
+          <Confetti
+            width={viewport.width}
+            height={viewport.height}
+            recycle={false}
+            numberOfPieces={180}
+          />
         </div>
       )}
+
       <motion.div
         whileHover="animate"
-        className="p-10 group/file block rounded-xl cursor-pointer w-full relative overflow-hidden"
+        className="p-6 sm:p-10 group/file block rounded-2xl cursor-pointer w-full relative overflow-hidden"
       >
         <input {...getInputProps()} className="hidden" />
         <div className="absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,white,transparent)]">
           <GridPattern />
         </div>
-        <div className="flex flex-col items-center justify-center">
-          <p className="relative z-20 font-sans font-bold text-neutral-300 text-base">
+
+        <div className="flex flex-col items-center justify-center relative z-20">
+          <p className="font-sans font-bold text-neutral-200 text-base">
             Upload files
           </p>
-          <p className="relative z-20 font-sans font-normal text-neutral-400 text-base mt-2">
-            Drag or drop your files here or click to upload
+          <p className="font-sans font-normal text-neutral-400 text-sm sm:text-base mt-1.5 text-center">
+            Drag & drop files here or click to browse (max 50 MB)
           </p>
-          <div className="relative w-full mt-10 max-w-xl mx-auto">
+
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="mt-5 w-full max-w-xl rounded-xl border border-white/10 bg-neutral-950/80 px-4 py-3 backdrop-blur-md"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setEncryptEnabled((v) => !v)}
+                className={cn(
+                  "inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium border transition-colors",
+                  encryptEnabled
+                    ? "bg-emerald-500/15 border-emerald-400/40 text-emerald-300"
+                    : "bg-neutral-900 border-white/10 text-gray-300 hover:border-white/25"
+                )}
+              >
+                {encryptEnabled ? (
+                  <IconLock className="w-3.5 h-3.5" />
+                ) : (
+                  <IconLockOpen className="w-3.5 h-3.5" />
+                )}
+                {encryptEnabled
+                  ? "AES-256-GCM E2E Encrypted"
+                  : "Standard Public Upload"}
+              </button>
+
+              {encryptEnabled && (
+                <label className="inline-flex items-center gap-2 text-xs text-gray-300 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={usePassphrase}
+                    onChange={(e) => setUsePassphrase(e.target.checked)}
+                    className="rounded border-white/20 bg-neutral-900 text-blue-500"
+                  />
+                  Require passphrase
+                </label>
+              )}
+            </div>
+
+            {encryptEnabled && usePassphrase && (
+              <div className="mt-3 relative">
+                <IconKey className="w-4 h-4 text-gray-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="password"
+                  value={passphrase}
+                  onChange={(e) => setPassphrase(e.target.value)}
+                  placeholder="Enter passphrase (min 4 chars) — never leaves your browser"
+                  className="w-full rounded-lg border border-white/10 bg-neutral-900 pl-9 pr-3 py-2 text-xs text-white outline-none focus:border-blue-400"
+                />
+              </div>
+            )}
+          </div>
+
+          <div className="relative w-full mt-6 max-w-xl mx-auto">
             {files.length > 0 ? (
-              <div onClick={(e) => e.stopPropagation()}>
-                <div className="space-y-4">
+              <div onClick={(e) => e.stopPropagation()} className="space-y-3">
+                <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
                   {files.map((file, index) => (
                     <motion.div
-                      key={`${file.name}-${index}`}
-                      layoutId={`file-upload-${index}`}
-                      className={cn(
-                        "relative overflow-hidden z-40 bg-neutral-900 flex flex-col items-start justify-start md:h-24 p-4 w-full mx-auto rounded-md",
-                        "shadow-sm"
-                      )}
+                      key={`${file.name}-${file.lastModified}-${index}`}
+                      className="relative overflow-hidden z-40 bg-neutral-900/95 border border-white/10 flex flex-col items-start justify-start p-3.5 w-full mx-auto rounded-xl shadow-sm"
                     >
-                      <div className="flex justify-between w-full items-center gap-4">
-                        <motion.p
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          layout
-                          className="text-base text-neutral-300 truncate max-w-xs"
-                        >
+                      <div className="flex justify-between w-full items-center gap-3 pr-6">
+                        <p className="text-sm font-medium text-neutral-200 truncate">
                           {file.name}
-                        </motion.p>
-                        <motion.p
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          layout
-                          className="rounded-lg px-2 py-1 w-fit flex-shrink-0 text-sm bg-neutral-800 text-white shadow-input"
-                        >
-                          {(file.size / (1024 * 1024)).toFixed(2)} MB
-                        </motion.p>
+                        </p>
+                        <span className="rounded-md px-2 py-0.5 shrink-0 text-xs bg-neutral-800 text-blue-200">
+                          {formatFileSize(file.size)}
+                        </span>
                       </div>
-                      <div className="flex text-sm md:flex-row flex-col items-start md:items-center w-full mt-2 justify-between text-neutral-600 dark:text-neutral-400">
-                        <motion.p
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          layout
-                          className="px-4 py-0.5 rounded-md bg-neutral-800"
-                        >
-                          {file.type || 'application/octet-stream'}
-                        </motion.p>
-                        <motion.p
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1 }}
-                          layout
-                        >
-                          modified {new Date(file.lastModified).toLocaleDateString()}
-                        </motion.p>
+                      <div className="flex text-xs items-center w-full mt-2 justify-between text-neutral-400">
+                        <span className="px-2 py-0.5 rounded bg-neutral-800/80">
+                          {file.type || "application/octet-stream"}
+                        </span>
+                        <span>
+                          {new Date(file.lastModified).toLocaleDateString()}
+                        </span>
                       </div>
                       <button
+                        type="button"
                         onClick={removeFile(index)}
-                        className="absolute top-0 right-0 text-blue-500 hover:text-neutral-300"
+                        aria-label={`Remove ${file.name}`}
+                        className="absolute top-3 right-3 text-gray-400 hover:text-red-400 transition-colors"
                       >
-                        <IconX className="w-5 h-5" />
+                        <IconX className="w-4 h-4" />
                       </button>
                     </motion.div>
                   ))}
                 </div>
 
                 {files.length > 1 && (
-                  <div className="mt-4 p-4 bg-neutral-900 rounded-md">
-                    <p className="text-neutral-300">
-                      Total Size: {(getTotalSize() / (1024 * 1024)).toFixed(2)} MB
-                    </p>
-                    <p className="text-neutral-400 text-sm">
-                      Files will be compressed into a ZIP archive
-                    </p>
+                  <div className="p-3 bg-neutral-900/90 border border-white/10 rounded-xl flex items-center justify-between text-xs">
+                    <span className="text-neutral-300">
+                      {files.length} files · ZIP bundle ({totalSizeFormatted})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={clearAll}
+                      className="inline-flex items-center gap-1 text-red-400 hover:text-red-300"
+                    >
+                      <IconTrash className="w-3.5 h-3.5" />
+                      Clear
+                    </button>
                   </div>
                 )}
 
-                {!downloadUrl && (
-                  <button 
-                    onClick={handleUpload}
-                    disabled={uploadStatus === "uploading"}
-                    className="bg-blue-500 text-black px-4 py-2 font-semibold rounded-lg mt-4 w-full hover:bg-blue-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {uploadStatus === "uploading" ? "Uploading..." : "Upload"}
-                  </button>
-                )}
-
-                {error && (
-                  <Alert variant="destructive" className="mt-4">
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>
-                )}
-
-                <Modal isOpen={Boolean(downloadUrl)} onClose={() => setDownloadUrl('')}>
-                  <h2 className="text-2xl font-bold mb-6 text-blue-400">Download Ready!</h2>
-                  <div className="space-y-6">
-                    <div>
-                      <p className="text-gray-300 mb-2">Download Link:</p>
-                      <div className="flex items-center space-x-2 bg-neutral-900 rounded-lg p-2">
-                        <input
-                          type="text"
-                          value={shortUrl || downloadUrl}
-                          readOnly
-                          className="bg-transparent text-blue-300 flex-grow outline-none"
-                        />
-                        <button
-                          onClick={copyToClipboard}
-                          className="p-2 hover:bg-neutral-800 rounded-md transition-colors"
-                          aria-label="Copy link"
-                        >
-                          <IconCopy className="w-5 h-5 text-blue-500" />
-                        </button>
-                        <button
-                          onClick={toggleQR}
-                          className="p-2 hover:bg-neutral-800 rounded-md transition-colors"
-                          aria-label="Toggle QR code"
-                        >
-                          <IconQrcode className="w-5 h-5 text-blue-500" />
-                        </button>
-                        <a
-                          href={downloadUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="p-2 hover:bg-neutral-800 rounded-md transition-colors"
-                          aria-label="Download file"
-                        >
-                          <IconDownload className="w-5 h-5 text-blue-500" />
-                        </a>
-                      </div>
-                    </div>
-                    <AnimatePresence>
-                      {showQR && (
-                        <motion.div
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: 'auto' }}
-                          exit={{ opacity: 0, height: 0 }}
-                          className="flex justify-center overflow-hidden"
-                        >
-                          <div className="relative w-48 h-48">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(
-                                downloadUrl
-                              )}&color=FFFFFF&bgcolor=000000`}
-                              alt="QR Code"
-                              className="rounded-3xl p-2 border-2 border-blue-400"
-                            />
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
-                  </div>
-                </Modal>
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+                  {shareResult ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setIsModalOpen(true)}
+                        className="flex-1 inline-flex items-center justify-center gap-2 bg-blue-500 text-black px-4 py-2.5 font-semibold rounded-xl hover:bg-blue-400 transition-colors text-sm"
+                      >
+                        <IconShare className="w-4 h-4" />
+                        View Share Link & QR
+                      </button>
+                      <button
+                        type="button"
+                        onClick={clearAll}
+                        className="px-4 py-2.5 rounded-xl border border-white/15 bg-neutral-900 text-gray-300 hover:text-white text-sm"
+                      >
+                        New Drop
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleUpload}
+                      disabled={uploadStatus === "uploading"}
+                      className="w-full bg-blue-500 text-black px-4 py-2.5 font-semibold rounded-xl hover:bg-blue-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
+                    >
+                      {uploadStatus === "uploading"
+                        ? encryptEnabled
+                          ? "Encrypting & Uploading..."
+                          : "Uploading..."
+                        : encryptEnabled
+                        ? "Encrypt & Generate Link"
+                        : "Upload & Generate Link"}
+                    </button>
+                  )}
+                </div>
               </div>
             ) : (
-              <motion.div
-                layoutId="file-upload"
-                variants={mainVariant}
-                transition={{
-                  type: "spring",
-                  stiffness: 300,
-                  damping: 20,
-                }}
-                className={cn(
-                  "relative group-hover/file:shadow-2xl z-40 bg-neutral-900 flex items-center justify-center h-32 mt-4 w-full max-w-[8rem] mx-auto rounded-md",
-                  "shadow-[0px_10px_50px_rgba(0,0,0,0.1)]"
-                )}
-              >
-                {isDragActive ? (
-                  <motion.p
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="text-neutral-600 flex flex-col items-center"
-                  >
-                    Drop them
-                    <IconUpload className="h-4 w-4 text-neutral-600 dark:text-neutral-400" />
-                  </motion.p>
-                ) : (
-                  <IconUpload className="h-4 w-4 text-neutral-600 dark:text-neutral-300" />
-                )}
-              </motion.div>
+              <div className="py-4">
+                <motion.div
+                  layoutId="file-upload"
+                  variants={mainVariant}
+                  transition={{ type: "spring", stiffness: 300, damping: 20 }}
+                  className="relative group-hover/file:shadow-2xl z-40 bg-neutral-900 border border-white/10 flex items-center justify-center h-28 w-full max-w-[8rem] mx-auto rounded-xl shadow-[0px_10px_50px_rgba(0,0,0,0.2)]"
+                >
+                  {isDragActive ? (
+                    <motion.p
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className="text-blue-300 flex flex-col items-center gap-1 text-xs"
+                    >
+                      Drop files
+                      <IconUpload className="h-4 w-4" />
+                    </motion.p>
+                  ) : (
+                    <IconUpload className="h-5 w-5 text-blue-300" />
+                  )}
+                </motion.div>
+                <motion.div
+                  variants={secondaryVariant}
+                  className="absolute opacity-0 border border-dashed border-blue-400 inset-4 z-30 bg-transparent flex items-center justify-center h-28 w-full max-w-[8rem] mx-auto rounded-xl pointer-events-none"
+                />
+              </div>
             )}
-            {!files.length && (
-              <motion.div
-                variants={secondaryVariant}
-                className="absolute opacity-0 border border-dashed border-blue-400 inset-0 z-30 bg-transparent flex items-center justify-center h-32 mt-4 w-full max-w-[8rem] mx-auto rounded-md"
-              ></motion.div>
+
+            {error && (
+              <Alert variant="destructive" className="mt-4 bg-red-950/60 border-red-500/40 text-red-200">
+                <AlertDescription>{error}</AlertDescription>
+              </Alert>
             )}
           </div>
         </div>
       </motion.div>
+
+      <ShareResultModal
+        isOpen={isModalOpen && Boolean(shareResult)}
+        onClose={() => setIsModalOpen(false)}
+        title="Download Ready!"
+        shareUrl={shareResult?.shareUrl || ""}
+        rawUrl={shareResult?.rawUrl}
+        encrypted={shareResult?.encrypted}
+        encryptionMode={shareResult?.encryptionMode}
+        warning={shareResult?.shortLinkWarning}
+      />
     </div>
   );
 };
-export function GridPattern(): JSX.Element {
+
+export function GridPattern(): React.ReactElement {
   const columns = 41;
   const rows = 11;
   return (

@@ -10,6 +10,7 @@ import {
   useTransform,
 } from "framer-motion";
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 
 export const FloatingDock = ({
@@ -62,19 +63,22 @@ const FloatingDockMobile = ({
                 }}
                 transition={{ delay: (items.length - 1 - idx) * 0.05 }}
               >
-                <a
+                <Link
                   href={item.href}
                   key={item.title}
+                  aria-label={item.title}
                   className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-800 border border-blue-400/30"
                 >
                   <div className="h-6 w-6 text-blue-400">{item.icon}</div>
-                </a>
+                </Link>
               </motion.div>
             ))}
           </motion.div>
         )}
       </AnimatePresence>
       <button
+        type="button"
+        aria-label="Toggle navigation dock"
         onClick={() => setOpen(!open)}
         className="flex h-12 w-12 items-center justify-center rounded-full bg-neutral-800 border border-blue-400/30"
       >
@@ -162,7 +166,7 @@ function IconContainer({
   const [hovered, setHovered] = useState(false);
 
   return (
-    <a href={href}>
+    <Link href={href} aria-label={title}>
       <motion.div
         ref={ref}
         style={{ width, height }}
@@ -189,6 +193,6 @@ function IconContainer({
           {icon}
         </motion.div>
       </motion.div>
-    </a>
+    </Link>
   );
 }

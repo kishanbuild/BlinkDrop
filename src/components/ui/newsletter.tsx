@@ -118,7 +118,12 @@ function InputButtonSubmit({
         showInput ? 'px-4' : 'aspect-square',
         className,
       )}
-      onClick={() => setShowInput((prev) => !prev)}
+      onClick={(e) => {
+        if (!showInput) {
+          e.preventDefault();
+          setShowInput(true);
+        }
+      }}
       {...props}
     >
       {showInput ? (

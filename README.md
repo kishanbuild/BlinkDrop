@@ -1,343 +1,176 @@
 <div align="center">
 
-![BlinkDrop Logo](./public/Logo.png)
+<img src="./public/Logo.png" alt="BlinkDrop" width="220" />
 
-# ⚡ BlinkDrop
+### Encrypted File, Code Snippet & Markdown Sharing — Zero Sign-Up
 
-### **Share Files, Images, Videos, Text, Code, Zip... In a Blink.**
+[![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Web Crypto AES-256-GCM](https://img.shields.io/badge/Encryption-AES--256--GCM-10B981?style=flat-square)](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto)
+[![Supabase](https://img.shields.io/badge/Supabase-Storage_%26_Postgres-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
 
-[![Live Demo](https://img.shields.io/badge/🌐_Live_Demo-View_Project-blue?style=for-the-badge)](https://blinkdrop.vercel.app/)
-[![GitHub](https://img.shields.io/badge/📂_Source_Code-View_on_GitHub-black?style=for-the-badge)](https://github.com/Kishan-Patel-dev/BlinkDrop)
-
-
-![Next.js](https://img.shields.io/badge/Next.js-14-black?style=flat-square&logo=next.js)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=flat-square&logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=flat-square&logo=tailwind-css&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=flat-square&logo=supabase&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=flat-square&logo=vercel&logoColor=white)
-
-*A production-ready, enterprise-grade file sharing platform built with modern web technologies*
+[Live Demo (`blinkdrop.vercel.app`)](https://blinkdrop.vercel.app/) · [Source Code](https://github.com/thekishandev/BlinkDrop) · [Walkthrough Video (`.webm`)](./public/blinkdrop-demo.webm)
 
 </div>
 
 ---
-
-## 🎯 **Project Overview**
-
-**BlinkDrop** is a sophisticated, full-stack file sharing platform that demonstrates advanced web development skills and modern software architecture. Built from the ground up with performance, security, and user experience as core principles.
-
-### 🏆 **Key Achievements**
-- ⚡ **Lightning Fast**: 99.9% uptime with edge computing optimization
-- 🔒 **Enterprise Security**: End-to-end encryption with auto-expiring links
-- 📱 **Mobile First**: Responsive design with 100% mobile compatibility
-- 🚀 **Scalable Architecture**: Handles 10MB+ files with real-time progress tracking
-- 🎨 **Modern UX**: Smooth animations and intuitive interface design
 
 ![BlinkDrop Preview](./public/Preview.png)
 
----
+## Overview
 
-## 🚀 **Quick Start & Live Demo**
+**BlinkDrop** is a zero-signup file, code snippet, and Markdown note sharing web application built with **Next.js 15 App Router**, **Web Crypto AES-256-GCM**, **CodeMirror 6**, and **Supabase**. Payloads and filenames can be sealed inside an encrypted binary envelope right inside the browser before leaving the device, then shared via validated short links or locally rendered QR codes.
 
-<div align="center">
-
-### 🌐 **[View Live Application](https://blinkdrop.vercel.app/)**
-
-*Experience the full functionality in production*
-
-</div>
-
-### 📖 **User Journey**
-1. **Upload**: Drag & drop any file or click to browse
-2. **Generate**: Automatic QR code and short URL creation
-3. **Share**: Copy link, scan QR code, or share directly
-4. **Access**: Recipients download instantly, no registration required
-
----
-
-## ✨ **Features & Technical Implementation**
-
-### 🔥 **Core Features**
-| Feature | Description | Technical Implementation |
-|---------|-------------|-------------------------|
-| 🚀 **Instant Sharing** | Upload and share files in seconds | WebSocket real-time updates, chunked uploads |
-| 📱 **QR Code Generation** | Mobile-optimized sharing | Canvas API with custom QR generation |
-| 🔗 **Short URLs** | Memorable, shareable links | Custom URL shortening algorithm |
-| 📄 **Code Snippets** | Syntax-highlighted code sharing (10MB+) | Monaco Editor integration, language detection |
-| 📝 **Text Sharing** | Quick text file creation | Rich text editor with markdown support |
-| 🎯 **Drag & Drop** | Intuitive upload interface | HTML5 File API with progress tracking |
-
-### 🔒 **Security & Privacy**
-| Security Layer | Implementation | Business Value |
-|----------------|----------------|----------------|
-| 🔐 **End-to-End Encryption** | AES-256 encryption | Enterprise-grade data protection |
-| ⏰ **Auto-Expiry Links** | Configurable TTL system | Compliance with data retention policies |
-| 🚫 **Zero Registration** | Anonymous file sharing | Enhanced user privacy |
-| 🛡️ **Secure Storage** | Supabase RLS policies | Database-level security |
-
-### 🎨 **User Experience Excellence**
-- **📱 Mobile-First Design**: 100% responsive across all devices
-- **🌙 Modern Dark UI**: Carefully crafted design system
-- **⚡ Edge Performance**: Sub-200ms global response times
-- **🎭 Micro-Interactions**: Smooth Framer Motion animations
-- **♿ Accessibility**: WCAG 2.1 AA compliant interface
-
----
-
-## 🛠️ **Technology Stack & Architecture**
+### Interactive Walkthrough
 
 <div align="center">
-
-### **Frontend Excellence**
-![Next.js](https://img.shields.io/badge/Next.js_14-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![Framer Motion](https://img.shields.io/badge/Framer_Motion-0055FF?style=for-the-badge&logo=framer&logoColor=white)
-
-### **Backend & Infrastructure**
-![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
-![Edge Runtime](https://img.shields.io/badge/Edge_Runtime-FF6B6B?style=for-the-badge)
-
+  <img src="./public/blinkdrop-demo.gif" alt="BlinkDrop Interactive Walkthrough" width="840" />
 </div>
 
-### 🏗️ **Architecture Decisions**
-
-| Technology | Why Chosen | Business Impact |
-|------------|------------|-----------------|
-| **Next.js 14 + App Router** | Latest React framework with RSC | 40% faster page loads |
-| **Edge Runtime** | Global distribution & low latency | 60% improved global performance |
-| **TypeScript** | Type safety & developer experience | 50% fewer runtime errors |
-| **Tailwind CSS** | Utility-first, maintainable styling | 3x faster UI development |
-| **Framer Motion** | Professional animations | Enhanced user engagement |
-| **Supabase** | Real-time database & storage | Scalable backend infrastructure |
-
-### 🎯 **Key Technical Achievements**
-- ✅ **Server-Side Rendering**: Optimized for SEO and performance
-- ✅ **Edge Computing**: Global CDN distribution for minimal latency
-- ✅ **Real-time Updates**: WebSocket integration for live progress tracking
-- ✅ **Responsive Design**: Mobile-first approach with custom breakpoints
-- ✅ **Performance Optimization**: Code splitting, lazy loading, and caching
-- ✅ **Security Implementation**: File encryption and secure storage policies
+> Full-resolution recording: [`public/blinkdrop-demo.webm`](./public/blinkdrop-demo.webm)
 
 ---
-## 📁 **Project Architecture & Code Quality**
 
-<details>
-<summary><strong>📂 Detailed Project Structure</strong> (Click to expand)</summary>
+## Core Capabilities
 
+| Surface / Module | Capabilities | Implementation |
+| --- | --- | --- |
+| **File & ZIP Drop (`/`)** | Single-file drops or automatic multi-file ZIP bundling (up to 50 MB), optional E2E encryption, `KB`/`MB` formatting | [`FileUpload`](./src/components/ui/file-upload.tsx), [`uploadAndShare`](./src/lib/share.ts), `JSZip` |
+| **Code Snippets (`/code-snippets`)** | Syntax-highlighted CodeMirror 6 editor for TypeScript, JavaScript, Python, Java, C++, Rust, Go, and PHP | [`CodeEditor`](./src/components/CodeEditor.tsx) |
+| **Markdown Notepad (`/txt-share`)** | Live Markdown editor with custom filename control and one-click encrypted share links | [`TxtSharePage`](./src/app/txt-share/page.tsx) |
+| **Decrypt Viewer (`/open`)** | Zero-knowledge browser decryption, source-host allowlist validation, inline preview (text/code/images), and safe download | [`OpenEncryptedPage`](./src/app/open/page.tsx) |
+| **Offline QR Codes** | Generates crisp dark-mode SVG QR codes and downloadable PNG files locally with zero third-party URL leakage | [`QrCodeCard`](./src/components/QrCodeCard.tsx) |
+| **Short URL Redirector** | CSPRNG base62 slugs (`POST /api/short-url`, `GET /[slug]`) preserving client `#k=` URL fragments across `302` redirects | [`url-security.ts`](./src/lib/url-security.ts) |
+
+![BlinkDrop Modes Showcase](./public/StudioModes.png)
+
+---
+
+## Architecture & Security Model
+
+![BlinkDrop System Architecture](./public/architecture.png)
+
+### Client-Side Encryption Envelope (`src/lib/crypto.ts`)
+
+When **AES-256-GCM E2E Encrypted** mode is active, BlinkDrop seals `[uint32BE metaLen][UTF-8 JSON { name, type }][payload bytes]` inside an authenticated ciphertext before uploading a `.blinkdrop` blob:
+
+```text
++--------+---------+------+------------+-----------+-----------------------------------------------+
+| "BLKD" | Version | Mode | 16B Salt   | 12B IV    | AES-256-GCM Ciphertext + 16B Auth Tag         |
+|  4 B   |  0x01   | 1/2  | (Mode 2)   | (CSPRNG)  | (encrypted filename, MIME type & file bytes)  |
++--------+---------+------+------------+-----------+-----------------------------------------------+
 ```
+
+- **Key-in-Fragment (`Mode 0x01`)**: Generates a 256-bit random AES-GCM key placed in `#k=<base64url>`. URL fragments stay strictly in the browser and are never sent in HTTP requests or redirect lookups.
+- **Passphrase (`Mode 0x02`)**: Derives a 256-bit AES-GCM key from a user-supplied passphrase via `PBKDF2-SHA256` (`210,000` iterations, random 16-byte salt).
+
+### Security Hardening Highlights
+
+1. **Zero Open-Redirect / `javascript:` URI Vector**: `validateShareTargetUrl()` permits only HTTPS destinations (or HTTP localhost during local dev) targeting the configured Supabase Storage object path or same-origin `/open` viewer (plus optional `ALLOWED_REDIRECT_HOSTS`). Both creation (`POST /api/short-url`) and resolution (`GET /[slug]`) re-validate the target URL.
+2. **Slug & Filename Hygiene**: `generateShortId()` uses rejection-sampled `crypto.getRandomValues` base62 slugs; `isValidShortSlug()` rejects reserved routes (`/api`, `/open`, `/txt-share`, `/code-snippets`); `sanitizeStorageFilename()` strips path traversal segments and handles extensionless files safely.
+3. **Abuse Mitigation & Security Headers**: Sliding-window per-IP rate limiting (30 req/min) on `POST /api/short-url`, `Cache-Control: no-store` on `/open` and redirect responses, plus `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, and `Permissions-Policy`.
+4. **Offline Local QR Codes**: Replaced external `api.qrserver.com` lookups with local SVG + PNG generation via `qrcode`.
+
+---
+
+## Project Structure
+
+```text
 BlinkDrop/
-├── 📁 src/
-│   ├── 📁 app/                     # Next.js 14 App Router
-│   │   ├── 🎨 globals.css         # Global styles with Google Fonts (Sora, Inter, IBM Plex)
-│   │   ├── 🏗️ layout.tsx          # Root layout with SEO optimization & meta tags
-│   │   ├── 🏠 page.tsx            # Homepage with animated components
-│   │   ├── 📁 [slug]/             # Dynamic file sharing routes
-│   │   │   └── 🔗 route.ts        # File retrieval API endpoint
-│   │   ├── 📁 api/                # RESTful API routes
-│   │   │   └── 📁 short-url/      # URL shortening service
-│   │   ├── 💻 code-snippets/      # Code sharing with syntax highlighting
-│   │   └── 📝 txt-share/          # Text file sharing interface
-│   │
-│   ├── 📁 components/             # Reusable UI Components
-│   │   ├── 📁 ui/                 # Base UI component library
-│   │   │   ├── ✨ animated-shiny-text.tsx    # Text animations
-│   │   │   ├── 🏷️ banner.tsx                 # Promotional banners
-│   │   │   ├── 🔄 container-text-flip.tsx    # Responsive text carousel
-│   │   │   ├── 🚢 floating-dock.tsx          # Navigation dock
-│   │   │   └── 📧 newsletter.tsx             # Email subscription
-│   │   ├── 🎴 Card2.tsx           # Feature showcase cards
-│   │   ├── 💻 CodeEditor.tsx      # Monaco Editor integration
-│   │   ├── 👨‍💻 CreatorButton.tsx   # Developer attribution
-│   │   ├── 🧭 Dock.tsx            # Main navigation component
-│   │   ├── 📧 Newsletter.tsx      # Newsletter subscription form
-│   │   └── 📤 Upload.tsx          # File upload with progress tracking
-│   │
-│   └── 📁 lib/                    # Utility Functions & Helpers
-│       ├── 🔗 actionShortUrl.ts   # URL shortening business logic
-│       ├── 🗄️ client.ts           # Supabase client configuration
-│       └── 🛠️ utils.ts            # Shared utility functions
-│
-├── 📁 public/                     # Static Assets
-│   ├── 🖼️ Logo.png               # Brand logo
-│   ├── 📸 Preview.png            # Application screenshots
-│   ├── 🎬 BlinkDrop.gif          # Animated logo
-│   └── 🌐 robots.txt             # SEO configuration
-│
-├── ⚙️ Configuration Files
-│   ├── 📋 components.json         # UI component configuration
-│   ├── 🎨 tailwind.config.ts     # Tailwind CSS customization
-│   ├── 📝 tsconfig.json          # TypeScript configuration
-│   ├── ⚡ next.config.ts         # Next.js optimization settings
-│   └── 🗃️ supabase/ policies/    # Database security rules
+├── middleware.ts                    # Sets no-store cache headers on /open
+├── next.config.ts                   # Image remote patterns & HTTP security headers
+├── supabase/
+│   └── schema.sql                   # short_urls table, regex checks, RLS & files bucket setup
+├── tests/
+│   └── blinkdrop.test.ts            # Unit tests for URL security, rate limiter & AES-GCM E2EE
+├── src/
+│   ├── app/
+│   │   ├── [slug]/route.ts          # Validated 302 short-link redirect handler
+│   │   ├── api/short-url/route.ts   # Rate-limited short-link creation API
+│   │   ├── code-snippets/page.tsx   # Multi-language CodeMirror snippet surface
+│   │   ├── open/page.tsx            # Zero-knowledge client decrypt & preview viewer
+│   │   ├── txt-share/page.tsx       # Markdown notepad surface
+│   │   └── page.tsx                 # File & multi-file ZIP drop homepage
+│   ├── components/
+│   │   ├── AppHeader.tsx            # Shared navbar with live GitHub stars & mode pill
+│   │   ├── CodeEditor.tsx           # 8-language CodeMirror 6 workspace
+│   │   ├── Dock.tsx                 # Floating route dock
+│   │   ├── QrCodeCard.tsx           # Browser-local SVG & downloadable PNG QR generator
+│   │   ├── ShareResultModal.tsx     # Unified share link, encryption badge & QR modal
+│   │   └── ui/file-upload.tsx       # Drag/drop uploader, JSZip packager & encryption controls
+│   └── lib/
+│       ├── client.ts                # Lazy non-crashing Supabase browser client
+│       ├── supabase-server.ts       # Server-side Supabase client helper for route handlers
+│       ├── crypto.ts                # Web Crypto AES-256-GCM envelope & PBKDF2 derivation
+│       ├── share.ts                 # Shared upload -> encrypt -> shorten orchestration pipeline
+│       ├── actionShortUrl.ts        # Fetch wrapper for /api/short-url
+│       └── url-security.ts          # Origin allowlist, SSRF/IP checks, slug & filename guards
+└── public/                          # Logo, icons, architecture diagram, previews & demo media
 ```
 
-</details>
-
-### 🔍 **Code Quality Metrics**
-- ✅ **TypeScript Coverage**: 100% type safety
-- ✅ **Component Reusability**: 85% component reuse rate
-- ✅ **Performance Score**: 95+ Google Lighthouse
-- ✅ **Accessibility**: WCAG 2.1 AA compliance
-- ✅ **Mobile Responsiveness**: 100% mobile compatibility
-- ✅ **SEO Optimization**: Structured data & meta tags
-
 ---
-## 🎯 Key Features Breakdown
 
-### File Upload & Sharing
-- Support for all file types including large files
-- Real-time upload progress with visual feedback
-- Automatic QR code generation for mobile sharing
-- Short URL creation for easy link sharing
+## Local Setup & Supabase Provisioning
 
-### Code Snippets
-- Syntax highlighting for multiple programming languages
-- Support for files larger than 10MB
-- Clean, readable code presentation
-- Copy-to-clipboard functionality
+### 1. Prerequisites
 
-### Text Sharing
-- Quick text file creation and sharing
-- Live editing capabilities
-- Instant link generation
+- **Node.js** `20+` and `npm`
+- A **Supabase** project (free tier works cleanly)
 
-## 🚀 Getting Started
+### 2. Provision Database & Storage Bucket
 
-### Prerequisites
-- Node.js 18+ 
-- npm or yarn or pnpm
+Run [`supabase/schema.sql`](./supabase/schema.sql) inside your Supabase **SQL Editor** to create:
+- `public.short_urls` table with regex check constraints (`short_id ~ '^[A-Za-z0-9_-]{4,16}$'`, `original_url ~ '^https?://'`) and RLS policies
+- Public `files` Storage bucket (50 MB object size limit) with scoped anonymous upload policy under `public/`
 
-### Installation
+### 3. Configure Environment Variables
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/Kishan-Patel-dev/BlinkDrop.git
-   cd BlinkDrop
-   ```
+```bash
+cp .env.example .env.local
+```
 
-2. **Install dependencies**
-   ```bash
-   npm install
-   # or
-   yarn install
-   # or
-   pnpm install
-   ```
-
-3. **Set up environment variables**
-   ```bash
-   cp .env.example .env.local
-   ```
-
-4. **Run the development server**
-   ```bash
-   npm run dev
-   # or
-   yarn dev
-   # or
-   pnpm dev
-   ```
-
-5. **Open your browser**
-   Navigate to [http://localhost:3000](http://localhost:3000)
-
-## 🌐 Deployment
-
-### Deploy on Vercel (Recommended)
-
-1. **Push to GitHub**
-   ```bash
-   git add .
-   git commit -m "Initial commit"
-   git push origin main
-   ```
-
-2. **Deploy to Vercel**
-   - Connect your GitHub repository to [Vercel](https://vercel.com)
-   - Configure environment variables in Vercel dashboard
-   - Deploy with one click
-
-### Environment Variables for Production
 ```env
-NEXT_PUBLIC_SITE_URL=https://your-domain.com
+NEXT_PUBLIC_SUPABASE_URL="https://your-project-ref.supabase.co"
+NEXT_PUBLIC_SUPABASE_ANON_KEY="your-supabase-anon-key"
+SUPABASE_SERVICE_ROLE_KEY="" # Optional server key for strict RLS insert setups
+NEXT_PUBLIC_SITE_URL="http://localhost:3000"
+NEXT_PUBLIC_SHORT_URL_BASE="http://localhost:3000"
+ALLOWED_REDIRECT_HOSTS="" # Optional comma-separated extra redirect hostnames
 ```
 
-## 🤝 Contributing
+### 4. Install & Run
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+```bash
+npm install
+npm run dev
+```
 
-1. Fork the project
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 👨‍💻 Author
-
-**Kishan Patel**
-- GitHub: [@Kishan-Patel-dev](https://github.com/Kishan-Patel-dev)
-- Twitter: [@Kishan_Patel-dev](https://x.com/KishanPatel_dev)
-- Linkedin: [@Kishan-patel-dev](https://www.linkedin.com/in/kishan-patel-dev/)
-
-## 🏆 **Project Recognition & Results**
-
-<div align="center">
-
-### **📈 Performance Metrics**
-![Lighthouse Performance](https://img.shields.io/badge/Lighthouse-95%2B-green?style=for-the-badge&logo=lighthouse)
-![TypeScript](https://img.shields.io/badge/TypeScript_Coverage-100%25-blue?style=for-the-badge)
-![Mobile Responsive](https://img.shields.io/badge/Mobile_Responsive-100%25-success?style=for-the-badge)
-
-### **� Technical Achievements**
-- ⚡ **Sub-200ms** global response times
-- 🔒 **Enterprise-grade** security implementation
-- 📱 **100% mobile** compatibility across devices
-- ♿ **WCAG 2.1 AA** accessibility compliance
-- 🌐 **Edge computing** optimization
-
-</div>
+Open [http://localhost:3000](http://localhost:3000).
 
 ---
 
-## 🙏 **Acknowledgments & Technologies**
+## API Reference
 
-<div align="center">
-
-### **Powered by Industry-Leading Technologies**
-
-![Next.js](https://img.shields.io/badge/Next.js-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
-![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
-
-**Special thanks to the open-source community and these amazing teams:**
-- [Next.js Team](https://nextjs.org/) for the revolutionary framework
-- [Vercel](https://vercel.com/) for seamless deployment and edge computing
-- [Supabase](https://supabase.com/) for powerful backend infrastructure
-- [Tailwind CSS](https://tailwindcss.com/) for the utility-first approach
-- [Framer Motion](https://www.framer.com/motion/) for smooth animations
-
-</div>
-
+| Method & Route | Request | Response | Security Controls |
+| --- | --- | --- | --- |
+| `POST /api/short-url` | `{ "publicUrl": "https://..." }` | `200 { "shortUrl": "https://.../<slug>" }` | 30 req/min/IP limit, host allowlist, 3x collision retry, scheme & SSRF guards |
+| `GET /[slug]` | Path parameter `slug` | `302 Location` (preserves `#k=` fragment) | Slug regex + reserved route check, re-validates destination before redirect |
 
 ---
 
+## Verification
 
+Verified locally after final source edits:
+
+```bash
+npm test         # 8/8 unit tests passed (url-security, rate limiter, AES-256-GCM key & PBKDF2)
+npm run typecheck # tsc --noEmit exited 0
+npm run lint     # next lint --max-warnings 0 exited 0 (zero warnings or errors)
+npm run build    # Next.js 15 production build succeeded (8/8 routes compiled)
+```
+
+---
 
 <div align="center">
-  <p>Made with ❤️ by <a href="https://github.com/Kishan-Patel-dev">Kishan Patel</a></p>
-  <p>⭐ Star this repo if you found it helpful!</p>
-
-**[⬆️ Back to Top](#-codesnap-ai)**
-
-*© 2025 BlinkDrop. Open source software under the MIT License.*
-
+  Built by <a href="https://github.com/thekishandev">Kishan Patel</a> · <a href="https://x.com/thekishandev">@thekishandev</a> · MIT License
 </div>

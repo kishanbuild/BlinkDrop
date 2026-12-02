@@ -1,45 +1,54 @@
-'use client';
- 
-import * as React from 'react';
+"use client";
+
+import * as React from "react";
 import {
   InputButton,
   InputButtonAction,
   InputButtonProvider,
   InputButtonSubmit,
   InputButtonInput,
-} from '@/components/ui/newsletter';
-import { Check, Loader2 } from 'lucide-react';
-import { motion } from 'framer-motion';
- 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+} from "@/components/ui/newsletter";
+import { Check, Loader2 } from "lucide-react";
+import { motion } from "framer-motion";
 
-export default function Newsletter () {
+export default function Newsletter() {
   const [showInput, setShowInput] = React.useState(false);
-  const [pending, startTransition] = React.useTransition();
+  const [pending, setPending] = React.useState(false);
   const [success, setSuccess] = React.useState(false);
-  const [value, setValue] = React.useState('');
- 
+  const [value, setValue] = React.useState("");
+
   const handleSubmit = React.useCallback(
     (e: React.FormEvent<HTMLFormElement>) => {
       e.preventDefault();
- 
       if (!showInput) {
         setShowInput(true);
         return;
       }
- 
-      startTransition(async () => {
-        await sleep(2000);
+
+      const trimmed = value.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+        return;
+      }
+
+      setPending(true);
+      try {
+        localStorage.setItem("blinkdrop-updates-email", trimmed);
+      } catch {
+        // Ignore storage quota / private mode restrictions
+      }
+      setTimeout(() => {
+        setPending(false);
         setSuccess(true);
-        await sleep(2000);
-        setSuccess(false);
-        setShowInput(false);
-        setValue('');
-      });
+        setTimeout(() => {
+          setSuccess(false);
+          setShowInput(false);
+          setValue("");
+        }, 1600);
+      }, 350);
     },
-    [showInput, setShowInput, setSuccess, setValue],
+    [showInput, value]
   );
- 
+
   return (
     <form
       onSubmit={handleSubmit}
@@ -47,14 +56,13 @@ export default function Newsletter () {
     >
       <InputButtonProvider showInput={showInput} setShowInput={setShowInput}>
         <InputButton>
-          <InputButtonAction onClick={() => {}}>
-            Join the newsletter
+          <InputButtonAction type="button" onClick={() => setShowInput(true)}>
+            Product updates
           </InputButtonAction>
           <InputButtonSubmit
-            onClick={() => {}}
             type="submit"
             disabled={pending}
-            className={pending || success ? 'aspect-square px-0' : ''}
+            className={pending || success ? "aspect-square px-0" : ""}
           >
             {success ? (
               <motion.span
@@ -75,13 +83,13 @@ export default function Newsletter () {
                 <Loader2 className="animate-spin" />
               </motion.span>
             ) : (
-              'Subscribe'
+              "Join"
             )}
           </InputButtonSubmit>
         </InputButton>
         <InputButtonInput
           type="email"
-          placeholder="your-email@example.com"
+          placeholder="you@domain.com"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           disabled={pending}
@@ -90,4 +98,4 @@ export default function Newsletter () {
       </InputButtonProvider>
     </form>
   );
-};
+}

@@ -1,43 +1,72 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/client";
+import { createServerSupabaseClient } from "@/lib/supabase-server";
+import {
+  isValidShortSlug,
+  validateShareTargetUrl,
+} from "@/lib/url-security";
 
-const supabase = createClient();
+export async function GET(
+  req: NextRequest,
+  context: { params: Promise<{ slug: string }> }
+) {
+  const { slug } = await context.params;
 
-export async function GET(req: NextRequest) {
-    const { pathname } = new URL(req.url);
-    const shortId = pathname.split("/").pop(); 
+  if (!isValidShortSlug(slug)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
 
-    // Skip static files and common browser requests
-    const staticFileExtensions = ['.ico', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.css', '.js', '.json', '.xml', '.txt', '.webmanifest'];
-    const isStaticFile = staticFileExtensions.some(ext => shortId?.toLowerCase().endsWith(ext));
-    
-    if (isStaticFile || shortId === 'favicon.ico' || shortId === 'robots.txt' || shortId === 'sitemap.xml') {
-        return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const supabase = createServerSupabaseClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "Short URL storage is not configured." },
+      { status: 503 }
+    );
+  }
+
+  try {
+    const { data, error } = await supabase
+      .from("short_urls")
+      .select("original_url")
+      .eq("short_id", slug)
+      .single();
+
+    if (error || !data?.original_url) {
+      return NextResponse.json(
+        { error: "Short URL not found" },
+        { status: 404 }
+      );
     }
 
-    console.log("Short ID:", shortId); // Log shortId for debugging
+    const extraHosts = (process.env.ALLOWED_REDIRECT_HOSTS || "")
+      .split(",")
+      .map((h) => h.trim())
+      .filter(Boolean);
 
-    try {
-        const { data, error } = await supabase
-            .from("short_urls")
-            .select("original_url")
-            .eq("short_id", shortId)
-            .single(); 
+    const validation = validateShareTargetUrl(data.original_url, {
+      siteOrigin:
+        process.env.NEXT_PUBLIC_SITE_URL?.trim() || req.nextUrl.origin,
+      supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL?.trim(),
+      allowedHosts: extraHosts,
+    });
 
-        if (error || !data) {
-            console.error("Error fetching original URL:", error);
-            return NextResponse.json({ error: "Short URL not found" }, { status: 404 });
-        }
-
-        console.log("Original URL:", data.original_url); // Log original URL for debugging
-
-        const originalUrl = data.original_url.startsWith("http")
-            ? data.original_url
-            : `https://${data.original_url}`;
-
-        return NextResponse.redirect(originalUrl, 302); // Explicit 302 status code
-    } catch (error) {
-        console.error("Unexpected error:", error);
-        return NextResponse.json({ error: "Failed to redirect" }, { status: 500 });
+    if (!validation.ok) {
+      return NextResponse.json(
+        { error: "Stored redirect target failed security validation." },
+        { status: 403 }
+      );
     }
+
+    return NextResponse.redirect(validation.url, {
+      status: 302,
+      headers: {
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex",
+      },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Failed to resolve short URL" },
+      { status: 500 }
+    );
+  }
 }
