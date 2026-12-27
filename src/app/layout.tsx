@@ -1,117 +1,26 @@
-import { Analytics } from "@vercel/analytics/react";
 import type { Metadata, Viewport } from "next";
-import { Inter, Sora, IBM_Plex_Mono } from "next/font/google";
+import type { ReactNode } from "react";
+import { Geist, Geist_Mono } from "next/font/google";
+import { AppProvider } from "@/components/providers";
+import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const sora = Sora({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-sora",
-});
-const plex = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-plex",
-});
-
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  themeColor: "#000000",
-};
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-
+const geist = Geist({ subsets: ["latin"], variable: "--font-geist-sans", display: "swap" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://blinkdrop.app";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: {
-    default: "BlinkDrop — Encrypted File, Code & Note Sharing",
-    template: "%s | BlinkDrop",
-  },
-  description:
-    "Drop files, code snippets, or Markdown notes with client-side AES-256-GCM encryption, offline-generated QR codes, and short URLs—no sign-up required.",
-  keywords: [
-    "BlinkDrop",
-    "encrypted file sharing",
-    "AES-256-GCM",
-    "QR code file transfer",
-    "code snippet sharing",
-    "zero-knowledge file share",
-    "Next.js",
-  ],
-  authors: [{ name: "Kishan Patel", url: "https://github.com/thekishandev" }],
-  creator: "Kishan Patel",
-  publisher: "BlinkDrop",
-  robots: { index: true, follow: true },
-  openGraph: {
-    type: "website",
-    locale: "en_US",
-    url: siteUrl,
-    title: "BlinkDrop — Encrypted File, Code & Note Sharing",
-    description:
-      "Browser-side AES-256-GCM encrypted file drops, multi-language code snippets, and Markdown notes with short links and QR codes.",
-    siteName: "BlinkDrop",
-    images: [
-      {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "BlinkDrop Preview",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "BlinkDrop — Share Files in a Blink",
-    description:
-      "Upload & share encrypted files, code, and notes via short link or QR code without sign-ups.",
-    images: ["/og-image.png"],
-    creator: "@thekishandev",
-    site: "@thekishandev",
-  },
-  icons: {
-    icon: [
-      { rel: "icon", url: "/favicon.ico" },
-      { rel: "icon", sizes: "32x32", url: "/favicon-32x32.png" },
-      { rel: "icon", sizes: "16x16", url: "/favicon-16x16.png" },
-    ],
-  },
-  manifest: "/site.webmanifest",
-  category: "Technology",
+  title: { default: "BlinkDrop — Direct P2P & Encrypted File Sharing", template: "%s · BlinkDrop" },
+  description: "Cross-platform P2P file sharing and zero-signup AES-256-GCM encrypted drops for files, code, and Markdown. No account required.",
   applicationName: "BlinkDrop",
+  keywords: ["cross-platform P2P file sharing", "AirDrop alternative for Windows and Android", "encrypted file sharing no signup", "send files with QR code", "encrypted pastebin"],
+  appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "BlinkDrop" },
+  formatDetection: { telephone: false },
+  openGraph: { type: "website", siteName: "BlinkDrop", title: "Share directly or drop encrypted.", description: "Peer-to-peer nearby transfer and encrypted global links. No sign-up required." },
+  twitter: { card: "summary_large_image" },
 };
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "SoftwareApplication",
-    name: "BlinkDrop",
-    applicationCategory: "UtilitiesApplication",
-    operatingSystem: "All",
-    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-    author: { "@type": "Person", name: "Kishan Patel", url: "https://github.com/thekishandev" },
-    description:
-      "Zero-signup encrypted file, code snippet, and Markdown note sharing platform with local QR generation and short URLs.",
-    url: siteUrl,
-  };
-
-  return (
-    <html lang="en" className="dark" suppressHydrationWarning>
-      <body
-        className={`${inter.variable} ${sora.variable} ${plex.variable} font-body bg-black text-white antialiased`}
-      >
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-        />
-        {children}
-        <Analytics />
-      </body>
-    </html>
-  );
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#09090B" }, { media: "(prefers-color-scheme: light)", color: "#FAFAFA" }] };
+const themeScript = `try{const t=localStorage.getItem('blinkdrop:theme');const l=t==='light'||(!t&&matchMedia('(prefers-color-scheme: light)').matches);document.documentElement.classList.toggle('light',l);document.documentElement.classList.toggle('dark',!l)}catch(e){document.documentElement.classList.add('dark')}`;
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return <html lang="en" className="dark" suppressHydrationWarning><head><script dangerouslySetInnerHTML={{ __html: themeScript }}/></head><body className={`${geist.variable} ${geistMono.variable}`}><AppProvider><AppShell>{children}</AppShell></AppProvider></body></html>;
 }
