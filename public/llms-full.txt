@@ -1,0 +1,58 @@
+# BlinkDrop complete technical reference
+
+BlinkDrop unifies Nearby peer-to-peer transfer and Global Link asynchronous encrypted drops in an installable Next.js App Router PWA. It supports files, directories, images, videos, GIFs, code and Markdown without creator sign-up.
+
+## Nearby WebRTC data plane
+
+Same-network discovery calls GET /api/network-room. The route normalizes the request IP, combines it with ROOM_HASH_SECRET and the string blinkdrop-network-v1, hashes using SHA-256, and returns lan_ plus 24 hexadecimal characters. Raw IPs are not returned to peers. A six-digit room creates room_NNNNNN and a QR URL /nearby?room=NNNNNN for different networks.
+
+Supabase Realtime Presence tracks device id, friendly alias and device type. Broadcast carries targeted transfer requests, responses, SDP offers/answers and ICE candidates. The SignalingAdapter interface also permits a standalone WebSocket adapter. If Supabase public env vars are absent, BroadcastChannel is explicitly labeled THIS BROWSER · DEV ADAPTER and only connects tabs in one browser profile; no demonstration peers are inserted.
+
+GET /api/ice supplies public STUN and optional TURN from NEXT_PUBLIC_TURN_URLS, TURN_USERNAME and TURN_CREDENTIAL. Without TURN, strict NATs may fail. The app reads RTCPeerConnection.getStats() selected/nominated candidate pairs. host candidates produce Direct LAN, srflx produces Direct STUN, and relay produces Encrypted Relay TURN. Speed is measured from actual chunk byte deltas and ETA from remaining bytes divided by that rate.
+
+Files use an ordered RTCDataChannel named blinkdrop. A manifest contains request id, total bytes and count. Each file-start contains relative name, size, MIME, index and attempt. Binary chunks are 65,536 bytes. bufferedAmountLowThreshold is 256 KiB and sending pauses above 1 MiB. file-end is followed by file-ack; timeout retries a file up to three attempts. Received files over 100 MiB use OPFS when available; smaller files and unsupported browsers use Blob assembly with a large-file memory notice. Text uses a text message on the same DTLS channel. Trusted auto-accept is opt-in and uses locally stored device ids.
+
+## Global Link BLKD v1 envelope
+
+Web Crypto AES-256-GCM encrypts plaintext structured as uint32BE metadata length, UTF-8 JSON {name,type}, and payload bytes. The uploaded envelope is:
+
+[4 bytes BLKD][1 byte version 0x01][1 byte mode][16 byte salt][12 byte IV][ciphertext plus 16 byte GCM tag]
+
+The fixed header is 34 bytes. Mode 0x01 creates 32 CSPRNG bytes, imports an AES-256 key and serializes the raw key as base64url in #k=. URL fragments are not sent in HTTP requests. Mode 0x02 derives AES-256 from a passphrase using PBKDF2-SHA256, 210,000 iterations, and a random 16-byte salt. Authentication must succeed before metadata or content is rendered. Wrong passphrases produce an error and shake; no decryption success is simulated.
+
+When encryption is enabled, object names are public/<generateShortId(16)>.blinkdrop. Plaintext filenames therefore never appear in storage keys. generateShortId uses rejection-sampled crypto.getRandomValues over base62. Multi-file/folder input is bundled with JSZip DEFLATE before encryption. The vault rejects more than 50 MiB and offers a genuine Nearby handoff.
+
+Access modes are e2ee_fragment, e2ee_passphrase, passkey, invite_only and public. Fragment and passphrase are content-zero-knowledge modes. Passkey and invite-only are server-gated identity modes and must not be represented as zero-knowledge #k= links. Invite mode checks an allowlisted email, stores only a SHA-256 OTP challenge, sends a ten-minute code through Resend when configured, consumes the challenge once, and sets a five-minute HttpOnly HMAC access cookie. Authorized Storage downloads use a 60-second signed URL. Deployments without providers expose disabled explanatory controls.
+
+TTL choices are 1h, 24h, 7d and 30d. Burn sets max_opens=1. The content route compares and increments open_count atomically while checking expires_at and revoked_at. A creator receives a random delete token; only its SHA-256 hash is stored. POST /api/drops/:id/revoke uses a timing-safe hash comparison, sets revoked_at and removes the object. Spent links return 410 and noindex. Local history stores shortUrl, id, deleteToken and timestamps only in that browser.
+
+## HTTP API summary
+
+POST /api/drops accepts multipart file, encrypted, accessMode, ttl, burn and allowedEmails. It stores the object and metadata, returning shortUrl, sourceUrl, expiresAt, accessMode, deleteToken and optional pickupCode. POST /api/short-url preserves the original {publicUrl} contract with validated redirect targets. GET /:slug validates the slug and destination, preserves fragments through 302, sets no-store and X-Robots-Tag noindex, and enforces spent states. GET /api/drops/:id/content authorizes and releases bytes or a signed URL. GET /api/drops/:id returns non-secret state. POST /api/pickup resolves six-digit codes only for non-fragment modes. POST /api/access/:id/invite/request and /verify implement gated email OTP. Rate limits apply to creation, room, pickup, revoke and access routes.
+
+validateShareTargetUrl permits HTTPS Storage or same-origin /open destinations plus explicit ALLOWED_REDIRECT_HOSTS. It rejects javascript URIs, credentials, non-allowlisted hosts and private/loopback/link-local/metadata IP targets. localhost HTTP is limited to same-origin development. Reserved slugs cannot shadow application routes.
+
+## Studios and viewer
+
+CodeMirror 6 supports TypeScript, JavaScript, Python, Java, C++, Rust, Go, PHP, JSON, SQL, YAML and Bash. Grammars load on selection. The editor provides filename editing, line/character counts, wrap, local drafts and Cmd/Ctrl+Enter. Markdown uses React Markdown with remark-gfm and does not enable raw HTML. /open handles remote src#k links, passphrases, local offline .blinkdrop files, GFM, text/code, images, PDF, audio/video and JSZip entries with individual extraction or Save All.
+
+## PWA and offline behavior
+
+/manifest.webmanifest declares standalone display, portrait orientation, 192/512/maskable icons, Nearby/Drop/Code/Open shortcuts, and a multipart share target. In production public/sw.js caches /offline and /open, uses CacheFirst for static assets and NetworkFirst with timeout for navigation. OS POST shares are stored in browser Cache storage under random ids and read by the local share-target UI; they are not uploaded during intake. Nearby still needs signaling and remote vault fetch needs connectivity. Local .blinkdrop decryption works offline. Install prompts are hidden in standalone mode and iOS receives Share → Add to Home Screen instructions.
+
+## Supabase setup
+
+Run supabase/schema.sql in SQL Editor. It adds expires_at, max_opens, open_count, storage_path, storage_provider, delete_token_hash, pickup_code, access_mode, allowed_emails, wrapped_key_or_policy, revoked_at, drop_passkeys, drop_invites and access_challenges without destroying old rows. Configure DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY. Keep service credentials server-only. Run supabase/cleanup.sql through a scheduled service-role Edge Function: retrieve expired/revoked/burned object keys, delete Storage objects, then delete metadata.
+
+TURN is optional. Email invites require NEXT_PUBLIC_ENABLE_EMAIL_INVITES=true, RESEND_API_KEY, INVITE_FROM_EMAIL and ACCESS_TOKEN_SECRET. WebAuthn requires its feature flag, RP configuration, access migration and creator credential registration; unavailable deployments keep the control disabled rather than simulating verification.
+
+## Public guides
+
+Transfer: /transfer/iphone-to-windows, /transfer/android-to-mac, /transfer/pc-to-mobile, /transfer/send-videos-without-compression.
+Alternatives: /alternatives/pairdrop, /alternatives/airdrop-for-windows, /alternatives/snapdrop, /alternatives/private-pastebin, /alternatives/wetransfer-encrypted, /alternatives/github-gist-private.
+Use cases: /use-cases/share-env-and-secrets, /use-cases/encrypted-zip-file-transfer, /use-cases/qr-code-file-sharing.
+Machine index: /llms.txt. Sitemap: /sitemap.xml. Security: /security.
+
+## Honest limitations
+
+Nearby needs an open app and can be affected by background tab suspension. A relay may be necessary and changes traffic routing, though DTLS remains. Expiry and revocation cannot erase recipient copies. Zero-knowledge keys cannot be recovered by the server. Weak passphrases can be guessed offline. Browser storage/memory and device lifecycle constrain very large files. Encryption does not replace endpoint security, recipient verification, secrets rotation or an enterprise audit trail.
