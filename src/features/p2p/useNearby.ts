@@ -1,0 +1,177 @@
+"use client";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useApp } from "@/components/providers";
+import { createSignalingAdapter, type Peer, type Signal, type SignalingAdapter } from "./signaling";
+import { generateShortId } from "@/lib/url-security";
+import { formatBytes, formatDuration } from "@/lib/share";
+
+export type OutgoingPayload = { files: File[]; text?: string };
+export type ReceivedItem = { id: string; name: string; size: number; type: string; url?: string; text?: string; file?: File; from: string };
+type Request = { requestId: string; from: string; name: string; files: { name: string; size: number; type: string }[]; text?: string };
+type PendingOutgoing = Request & { to: string; payload: OutgoingPayload };
+type ReceiveState = { requestId: string; total: number; received: number; completed: Set<number>; current?: { name: string; type: string; size: number; parts: BlobPart[]; received: number; writable?: FileSystemWritableFileStream; handle?: FileSystemFileHandle; opfsReady?: Promise<void>; writeQueue?: Promise<void>; useOpfs?: boolean; discard?: boolean } };
+const CHUNK = 64 * 1024;
+
+export function useNearby() {
+  const [self, setSelf] = useState<Peer | null>(null); const [room, setRoom] = useState(""); const [peers, setPeers] = useState<Peer[]>([]); const [mode, setMode] = useState<"supabase" | "broadcast" | "connecting">("connecting");
+  const [received, setReceived] = useState<ReceivedItem[]>([]); const [peerProgress, setPeerProgress] = useState<Record<string, number>>({}); const [notice, setNotice] = useState("");
+  const [trustedOnly, setTrustedOnly] = useState(false);
+  const adapter = useRef<SignalingAdapter | null>(null); const selfRef = useRef<Peer | null>(null); const connections = useRef(new Map<string, RTCPeerConnection>()); const channels = useRef(new Map<string, RTCDataChannel>());
+  const iceServers = useRef<RTCIceServer[]>([]); const outgoing = useRef(new Map<string, PendingOutgoing>()); const incoming = useRef(new Map<string, Request>()); const receiveStates = useRef(new Map<string, ReceiveState>()); const ackWaiters = useRef(new Map<string, () => void>());
+  const signalHandler = useRef<(from: string, signal: Signal) => void>(() => undefined); const trustedRef = useRef(false);
+  useEffect(() => { trustedRef.current = trustedOnly; }, [trustedOnly]);
+  const { toast, upsertTransfer } = useApp();
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      let id = localStorage.getItem("blinkdrop:device:id"); if (!id) { id = generateShortId(16); localStorage.setItem("blinkdrop:device:id", id); }
+      const name = localStorage.getItem("blinkdrop:device:name") || `${["Silver","Obsidian","Quiet","Paper","Mono"][Math.floor(Math.random()*5)]} ${/Android|iPhone/i.test(navigator.userAgent) ? "Phone" : /Mac/.test(navigator.userAgent) ? "MacBook" : "Laptop"}`;
+      const device: Peer["device"] = /Android|iPhone/i.test(navigator.userAgent) ? "phone" : "laptop";
+      setSelf({ id, name, device }); setTrustedOnly(localStorage.getItem("blinkdrop:trusted:auto") === "true");
+      const queryRoom = new URLSearchParams(location.search).get("room"); if (queryRoom && /^\d{6}$/.test(queryRoom)) setRoom(`room_${queryRoom}`);
+      else void fetch("/api/network-room").then((response) => response.json()).then((data: { room?: string }) => { if (data.room) setRoom(data.room); }).catch(() => setNotice("Network-room lookup failed. Pair with a six-digit code instead."));
+      void fetch("/api/ice").then((response) => response.json()).then((data: { iceServers?: RTCIceServer[]; notice?: string }) => { iceServers.current = data.iceServers || []; if (data.notice) setNotice(data.notice); }).catch(() => setNotice("ICE configuration unavailable. Direct connections may fail."));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+  useEffect(() => { selfRef.current = self; }, [self]);
+  useEffect(() => {
+    if (!self || !room) return; let disposed = false; const peerConnections = connections.current; const peerChannels = channels.current;
+    void createSignalingAdapter(room, self, (next) => { if (!disposed) setPeers((current) => next.map((peer) => ({ ...peer, route: current.find((item) => item.id === peer.id)?.route, connected: current.find((item) => item.id === peer.id)?.connected }))); }, (from, signal) => signalHandler.current(from, signal)).then((created) => { if (disposed) created.leave(); else { adapter.current = created; setMode(created.mode); } }).catch(() => setNotice("Signaling could not start. Cross-network room pairing remains available after reconnecting."));
+    return () => { disposed = true; adapter.current?.leave(); adapter.current = null; peerConnections.forEach((connection) => connection.close()); peerConnections.clear(); peerChannels.clear(); };
+  }, [self, room]);
+  const updatePeerRoute = useCallback(async (id: string) => {
+    const pc = connections.current.get(id); if (!pc) return;
+    try {
+      const stats = await pc.getStats(); let pairId = ""; let pair: RTCStats | undefined; const candidates = new Map<string, RTCStats>();
+      stats.forEach((report) => { if (report.type === "candidate") candidates.set(report.id, report); if (report.type === "transport" && "selectedCandidatePairId" in report) pairId = String(report.selectedCandidatePairId || ""); if (report.type === "candidate-pair" && "nominated" in report && report.nominated && "state" in report && report.state === "succeeded") pair = report; });
+      if (!pair && pairId) pair = stats.get(pairId); if (!pair) pair = Array.from(stats.values()).find((report) => report.type === "candidate-pair" && "state" in report && report.state === "succeeded");
+      const local = pair && "localCandidateId" in pair ? candidates.get(String(pair.localCandidateId)) || stats.get(String(pair.localCandidateId)) : undefined; const remote = pair && "remoteCandidateId" in pair ? candidates.get(String(pair.remoteCandidateId)) || stats.get(String(pair.remoteCandidateId)) : undefined;
+      const types = [local,remote].map((candidate) => candidate && "candidateType" in candidate ? String(candidate.candidateType) : ""); const route: Peer["route"] = types.includes("relay") ? "TURN" : types.includes("host") ? "LAN" : "STUN";
+      setPeers((current) => current.map((peer) => peer.id === id ? { ...peer, route, connected: true } : peer));
+    } catch { /* Stats are optional; never invent a route label. */ }
+  }, []);
+  const sendSignal = useCallback((to: string, signal: Signal) => adapter.current?.send(to, signal), []);
+  const waitForLow = (channel: RTCDataChannel) => new Promise<void>((resolve, reject) => {
+    if (channel.bufferedAmount <= 1024 * 1024) { resolve(); return; }
+    const timer = window.setTimeout(() => { cleanup(); reject(new Error("DataChannel backpressure timed out.")); }, 8000);
+    const low = () => { cleanup(); resolve(); }; const cleanup = () => { window.clearTimeout(timer); channel.removeEventListener("bufferedamountlow", low); };
+    channel.addEventListener("bufferedamountlow", low);
+  });
+  const setupChannel = useCallback((peerId: string, channel: RTCDataChannel) => {
+    channel.binaryType = "arraybuffer"; channel.bufferedAmountLowThreshold = 256 * 1024; channels.current.set(peerId, channel);
+    channel.onopen = () => { setPeers((current) => current.map((peer) => peer.id === peerId ? { ...peer, connected: true } : peer)); void updatePeerRoute(peerId); };
+    channel.onclose = () => setPeers((current) => current.map((peer) => peer.id === peerId ? { ...peer, connected: false } : peer));
+    channel.onmessage = (event) => {
+      if (typeof event.data !== "string") {
+        const state = receiveStates.current.get(peerId); const current = state?.current; if (!state || !current || !(event.data instanceof ArrayBuffer) || current.discard) return;
+        current.received += event.data.byteLength; state.received += event.data.byteLength;
+        if (current.useOpfs && current.writable) {
+          const writable = current.writable; current.writeQueue = (current.writeQueue || Promise.resolve()).then(() => writable.write(event.data));
+        } else current.parts.push(event.data);
+        setPeerProgress((value) => ({ ...value, [peerId]: state.total ? state.received / state.total : 0 }));
+        upsertTransfer({ id: state.requestId, name: current.name, size: state.total, kind: "p2p-receive", status: "active", progress: state.total ? state.received/state.total : 0, createdAt: Date.now(), detail: "Receiving measured WebRTC chunks" });
+        return;
+      }
+      let message: Signal; try { message = JSON.parse(event.data) as Signal; } catch { return; }
+      if (message.type === "manifest") {
+        receiveStates.current.set(peerId, { requestId: String(message.requestId), total: Number(message.total) || 0, received: 0, completed: new Set<number>() });
+        if (Number(message.total) > 500 * 1024 * 1024) toast({ title: "Large incoming batch", description: "This device will use OPFS for files over 100 MB when supported. Otherwise available RAM limits Blob assembly.", persistent: false });
+      }
+      if (message.type === "file-start") {
+        const state = receiveStates.current.get(peerId); if (!state) return;
+        const fileIndex = Number(message.fileIndex); const duplicate = state.completed.has(fileIndex);
+        if (state.current && Number(message.attempt) > 1 && !duplicate) state.received = Math.max(0, state.received - state.current.received);
+        const current: NonNullable<ReceiveState["current"]> = { name: String(message.name), type: String(message.mime || "application/octet-stream"), size: Number(message.size), parts: [], received: 0, discard: duplicate };
+        state.current = current;
+        if (!duplicate && current.size > 100 * 1024 * 1024 && navigator.storage?.getDirectory) {
+          current.useOpfs = true;
+          current.opfsReady = (async () => {
+            try {
+              const root = await navigator.storage.getDirectory(); const directory = await root.getDirectoryHandle("blinkdrop-p2p", { create: true });
+              const handle = await directory.getFileHandle(`${generateShortId(8)}-${current.name.replace(/[^A-Za-z0-9_.-]/g,"_")}`, { create: true });
+              const writable = await handle.createWritable(); for (const part of current.parts) await writable.write(part); current.parts = []; current.handle = handle; current.writable = writable;
+            } catch { current.useOpfs = false; current.handle = undefined; current.writable = undefined; toast({ title: "OPFS unavailable", description: "Falling back to in-memory Blob assembly for this file." }); }
+          })();
+        }
+      }
+      if (message.type === "file-end") {
+        const state = receiveStates.current.get(peerId); const current = state?.current; if (!state || !current) return;
+        void (async () => {
+          if (current.discard) { channel.send(JSON.stringify({ type: "file-ack", requestId: state.requestId, fileIndex: Number(message.fileIndex) })); state.current = undefined; return; }
+          await current.opfsReady; await current.writeQueue;
+          if (current.writable) { await current.writable.close(); current.writable = undefined; }
+          const file = current.handle ? await current.handle.getFile() : new File(current.parts, current.name, { type: current.type });
+          const url = URL.createObjectURL(file); setReceived((items) => [{ id: generateShortId(10), name: current.name, size: current.size, type: current.type, url, file, from: peers.find((peer) => peer.id === peerId)?.name || "Nearby peer" }, ...items]);
+          state.completed.add(Number(message.fileIndex)); channel.send(JSON.stringify({ type: "file-ack", requestId: state.requestId, fileIndex: Number(message.fileIndex) })); state.current = undefined;
+        })().catch(() => toast({ title: "Could not finalize received file", tone: "error" }));
+      }
+      if (message.type === "file-ack") { const key = `${message.requestId}:${message.fileIndex}`; ackWaiters.current.get(key)?.(); ackWaiters.current.delete(key); }
+      if (message.type === "text") { const text = String(message.text || ""); setReceived((items) => [{ id: generateShortId(10), name: "Text snippet", size: new TextEncoder().encode(text).byteLength, type: "text/plain", text, from: peers.find((peer) => peer.id === peerId)?.name || "Nearby peer" }, ...items]); }
+      if (message.type === "done") { const state = receiveStates.current.get(peerId); if (state) { upsertTransfer({ id: state.requestId, name: "Nearby received batch", size: state.total, kind: "p2p-receive", status: "complete", progress: 1, createdAt: Date.now(), detail: `${formatBytes(state.received)} · original quality preserved` }); } setPeerProgress((value) => ({ ...value, [peerId]: 1 })); toast({ title: "Nearby delivery complete", description: `${formatBytes(state?.received || 0)} · Original quality preserved`, tone: "success" }); }
+    };
+  }, [peers, toast, updatePeerRoute, upsertTransfer]);
+  const getConnection = useCallback(async (peerId: string, initiator: boolean) => {
+    const existing = connections.current.get(peerId); if (existing) return existing;
+    const pc = new RTCPeerConnection({ iceServers: iceServers.current.length ? iceServers.current : [{ urls: "stun:stun.l.google.com:19302" }] }); connections.current.set(peerId, pc);
+    pc.onicecandidate = (event) => { if (event.candidate) sendSignal(peerId, { type: "ice", candidate: event.candidate.toJSON() }); };
+    pc.onconnectionstatechange = () => { if (["connected","completed"].includes(pc.connectionState)) void updatePeerRoute(peerId); if (["failed","closed"].includes(pc.connectionState)) setPeers((current) => current.map((peer) => peer.id === peerId ? { ...peer, connected: false } : peer)); };
+    pc.ondatachannel = (event) => setupChannel(peerId, event.channel);
+    if (initiator) setupChannel(peerId, pc.createDataChannel("blinkdrop", { ordered: true }));
+    return pc;
+  }, [sendSignal, setupChannel, updatePeerRoute]);
+  const transmit = useCallback(async (pending: PendingOutgoing) => {
+    const channel = channels.current.get(pending.to); if (!channel || channel.readyState !== "open") throw new Error("The encrypted DataChannel is not open.");
+    const { files, text } = pending.payload; const total = files.reduce((sum, file) => sum + file.size, 0); const started = performance.now(); let sent = 0; let lastSent = 0; let lastAt = started;
+    channel.send(JSON.stringify({ type: "manifest", requestId: pending.requestId, total, count: files.length }));
+    const report = (name: string) => { const now = performance.now(); const speed = (sent - lastSent) / Math.max(.05, (now-lastAt)/1000); lastSent = sent; lastAt = now; setPeerProgress((value) => ({ ...value, [pending.to]: total ? sent/total : 1 })); upsertTransfer({ id: pending.requestId, name, size: total, kind: "p2p-send", status: "active", progress: total ? sent/total : .5, speed, eta: speed > 0 ? (total-sent)/speed : undefined, createdAt: started, detail: "WebRTC DataChannel · measured throughput" }); };
+    for (let index = 0; index < files.length; index += 1) {
+      const file = files[index]; if (!file) continue; let completed = false; let attempt = 0;
+      while (!completed && attempt < 3) {
+        attempt += 1; const beforeFile = sent; channel.send(JSON.stringify({ type: "file-start", requestId: pending.requestId, fileIndex: index, name: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name, size: file.size, mime: file.type, attempt }));
+        try {
+          for (let offset = 0; offset < file.size; offset += CHUNK) { await waitForLow(channel); const chunk = await file.slice(offset, Math.min(offset + CHUNK, file.size)).arrayBuffer(); channel.send(chunk); sent += chunk.byteLength; if (sent - lastSent >= CHUNK * 8) report(file.name); }
+          const ackKey = `${pending.requestId}:${index}`; const acknowledged = new Promise<void>((resolve) => ackWaiters.current.set(ackKey, resolve));
+          channel.send(JSON.stringify({ type: "file-end", requestId: pending.requestId, fileIndex: index }));
+          await Promise.race([acknowledged, new Promise((_, reject) => window.setTimeout(() => reject(new Error("File acknowledgement timed out.")), 12000))]); completed = true;
+        } catch { sent = beforeFile; ackWaiters.current.delete(`${pending.requestId}:${index}`); if (attempt >= 3) throw new Error(`Could not deliver ${file.name} after three attempts.`); }
+      }
+    }
+    if (text) channel.send(JSON.stringify({ type: "text", requestId: pending.requestId, text }));
+    channel.send(JSON.stringify({ type: "done", requestId: pending.requestId })); const elapsed = (performance.now()-started)/1000;
+    upsertTransfer({ id: pending.requestId, name: files[0]?.name || "Text snippet", size: total || new TextEncoder().encode(text || "").byteLength, kind: "p2p-send", status: "complete", progress: 1, createdAt: started, detail: `${formatBytes(total)} in ${formatDuration(elapsed)} · Original quality preserved` });
+    toast({ title: "Delivered nearby", description: `${formatBytes(total)} in ${formatDuration(elapsed)} · Original quality preserved`, tone: "success" }); setPeerProgress((value) => ({ ...value, [pending.to]: 1 }));
+  }, [toast, upsertTransfer]);
+  const beginSender = useCallback(async (pending: PendingOutgoing) => {
+    try {
+      const pc = await getConnection(pending.to, true); const offer = await pc.createOffer(); await pc.setLocalDescription(offer); sendSignal(pending.to, { type: "offer", requestId: pending.requestId, sdp: pc.localDescription?.toJSON() });
+      const waitOpen = () => new Promise<void>((resolve, reject) => { const started = Date.now(); const timer = window.setInterval(() => { const channel = channels.current.get(pending.to); if (channel?.readyState === "open") { window.clearInterval(timer); resolve(); } else if (Date.now()-started > 20000) { window.clearInterval(timer); reject(new Error("WebRTC connection timed out. A TURN relay may be required.")); } }, 100); });
+      await waitOpen(); await transmit(pending);
+    } catch (caught) { toast({ title: "Nearby transfer failed", description: caught instanceof Error ? caught.message : "Connection failed.", tone: "error" }); }
+  }, [getConnection, sendSignal, toast, transmit]);
+  const respond = useCallback((request: Request, accepted: boolean) => {
+    sendSignal(request.from, { type: "transfer-response", requestId: request.requestId, accepted }); incoming.current.delete(request.requestId);
+    if (accepted) { const trusted = JSON.parse(localStorage.getItem("blinkdrop:trusted:devices") || "[]") as string[]; localStorage.setItem("blinkdrop:trusted:devices", JSON.stringify(Array.from(new Set([...trusted, request.from])))); }
+  }, [sendSignal]);
+  useEffect(() => { signalHandler.current = (from, signal) => {
+    if (signal.type === "transfer-request") {
+      const request: Request = { requestId: String(signal.requestId), from, name: String(signal.name || "Nearby device"), files: Array.isArray(signal.files) ? signal.files as Request["files"] : [], text: typeof signal.text === "string" ? signal.text : undefined }; incoming.current.set(request.requestId, request);
+      const trusted = (JSON.parse(localStorage.getItem("blinkdrop:trusted:devices") || "[]") as string[]).includes(from);
+      if (trustedRef.current && trusted) { respond(request, true); toast({ title: "Trusted device auto-accepted", description: request.name }); }
+      else toast({ title: `${request.name} wants to send`, description: request.files.length ? `${request.files.length} files · ${formatBytes(request.files.reduce((sum,file) => sum+file.size,0))}` : "Text snippet", persistent: true, actions: [{ label: "Accept", onClick: () => respond(request, true) },{ label: "Decline", tone: "danger", onClick: () => respond(request, false) }] });
+    }
+    if (signal.type === "transfer-response") { const pending = outgoing.current.get(String(signal.requestId)); if (!pending) return; outgoing.current.delete(pending.requestId); if (signal.accepted) void beginSender(pending); else toast({ title: "Transfer declined", description: "The nearby device declined this request." }); }
+    if (signal.type === "offer") void (async () => { const pc = await getConnection(from, false); await pc.setRemoteDescription(signal.sdp as RTCSessionDescriptionInit); const answer = await pc.createAnswer(); await pc.setLocalDescription(answer); sendSignal(from, { type: "answer", requestId: signal.requestId, sdp: pc.localDescription?.toJSON() }); })().catch(() => toast({ title: "Could not accept WebRTC offer", tone: "error" }));
+    if (signal.type === "answer") void connections.current.get(from)?.setRemoteDescription(signal.sdp as RTCSessionDescriptionInit);
+    if (signal.type === "ice" && signal.candidate) void connections.current.get(from)?.addIceCandidate(signal.candidate as RTCIceCandidateInit).catch(() => undefined);
+  }; });
+  const sendTo = useCallback((peer: Peer, payload: OutgoingPayload) => {
+    if (!adapter.current || !selfRef.current) { toast({ title: "Still joining room", description: "Try again when discovery is connected." }); return; }
+    if (!payload.files.length && !payload.text) return;
+    const requestId = generateShortId(12); const request: PendingOutgoing = { requestId, from: selfRef.current.id, to: peer.id, name: selfRef.current.name, files: payload.files.map((file) => ({ name: (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name, size: file.size, type: file.type })), text: payload.text, payload };
+    outgoing.current.set(requestId, request); sendSignal(peer.id, { type: "transfer-request", requestId, name: request.name, files: request.files, text: payload.text }); setPeerProgress((value) => ({ ...value, [peer.id]: 0 })); toast({ title: `Request sent to ${peer.name}`, description: "Waiting for the other device to accept." });
+  }, [sendSignal, toast]);
+  const updateName = (name: string) => { if (!self) return; const next = { ...self, name: name.slice(0,40) }; setSelf(next); localStorage.setItem("blinkdrop:device:name", next.name); };
+  const joinCode = (code: string) => { if (!/^\d{6}$/.test(code)) return; setRoom(`room_${code}`); history.replaceState(null,"",`/nearby?room=${code}`); };
+  const changeTrusted = (value: boolean) => { setTrustedOnly(value); localStorage.setItem("blinkdrop:trusted:auto", String(value)); };
+  return { self, room, peers, mode, notice, received, peerProgress, sendTo, updateName, joinCode, trustedOnly, changeTrusted };
+}
