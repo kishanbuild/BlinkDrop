@@ -121,7 +121,7 @@ export function HeroSection() {
         initial={reduced ? undefined : { opacity: 0, y: 18, scale: 0.985 }}
         animate={reduced ? undefined : { opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.65, delay: 0.16, ease: EASE_OUT_EXPO }}
-        className="mx-auto mt-12 max-w-[960px] md:mt-14"
+        className="mx-auto mt-10 max-w-[680px] md:mt-12"
         style={{ perspective: 1400 }}
       >
         <motion.div
