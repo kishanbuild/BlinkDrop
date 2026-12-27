@@ -1,105 +1,28 @@
-import { NextRequest, NextResponse } from "next/server";
-import { createServerSupabaseClient } from "@/lib/supabase-server";
-import {
-  createRateLimiter,
-  generateShortId,
-  validateShareTargetUrl,
-} from "@/lib/url-security";
+import { NextRequest } from "next/server";
+import { createDrop } from "@/features/vault/drop-store";
+import { clientIp, jsonError, siteOrigin } from "@/lib/request";
+import { createRateLimiter, generateShortId, validateShareTargetUrl } from "@/lib/url-security";
 
+export const runtime = "nodejs";
 const limiter = createRateLimiter(30, 60_000);
 
-function resolveClientIp(req: NextRequest): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "unknown";
-  }
-  return req.headers.get("x-real-ip")?.trim() || "unknown";
-}
-
-function resolveShortBaseUrl(req: NextRequest): string {
-  const configured =
-    process.env.NEXT_PUBLIC_SHORT_URL_BASE?.trim() ||
-    process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (configured && /^https?:\/\//.test(configured)) {
-    return configured.replace(/\/+$/, "");
-  }
-  return req.nextUrl.origin.replace(/\/+$/, "");
-}
-
-export async function POST(req: NextRequest) {
-  const ip = resolveClientIp(req);
-  const rateCheck = limiter.check(ip);
-  if (!rateCheck.allowed) {
-    return NextResponse.json(
-      { error: "Rate limit exceeded. Please try again shortly." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(rateCheck.retryAfterSeconds) },
-      }
-    );
-  }
-
+export async function POST(request: NextRequest) {
+  const rate = limiter.check(clientIp(request));
+  if (!rate.allowed) return jsonError("Rate limit exceeded. Please try again shortly.", 429, { "Retry-After": String(rate.retryAfterSeconds) });
   let body: { publicUrl?: unknown };
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
-
-  if (typeof body.publicUrl !== "string") {
-    return NextResponse.json(
-      { error: "publicUrl must be a valid URL string." },
-      { status: 400 }
-    );
-  }
-
-  const extraHosts = (process.env.ALLOWED_REDIRECT_HOSTS || "")
-    .split(",")
-    .map((h) => h.trim())
-    .filter(Boolean);
-
-  const validation = validateShareTargetUrl(body.publicUrl, {
-    siteOrigin:
-      process.env.NEXT_PUBLIC_SITE_URL?.trim() || req.nextUrl.origin,
-    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL?.trim(),
-    allowedHosts: extraHosts,
-  });
-
-  if (!validation.ok) {
-    return NextResponse.json({ error: validation.error }, { status: 400 });
-  }
-
-  const supabase = createServerSupabaseClient();
-  if (!supabase) {
-    return NextResponse.json(
-      { error: "Short URL database is not configured." },
-      { status: 503 }
-    );
-  }
-
-  const baseUrl = resolveShortBaseUrl(req);
-
-  for (let attempt = 0; attempt < 3; attempt++) {
+  try { body = await request.json(); } catch { return jsonError("Invalid JSON body."); }
+  if (typeof body.publicUrl !== "string") return jsonError("publicUrl must be a valid URL string.");
+  const validation = validateShareTargetUrl(body.publicUrl, { siteOrigin: siteOrigin(request), supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL, allowedHosts: (process.env.ALLOWED_REDIRECT_HOSTS || "").split(",").filter(Boolean) });
+  if (!validation.ok) return jsonError(validation.error);
+  const origin = siteOrigin(request);
+  for (let attempt = 0; attempt < 3; attempt += 1) {
     const shortId = generateShortId(7);
-    const { error } = await supabase
-      .from("short_urls")
-      .insert([{ short_id: shortId, original_url: validation.url }]);
-
-    if (!error) {
-      return NextResponse.json({ shortUrl: `${baseUrl}/${shortId}` });
-    }
-
-    // Retry only on unique constraint collisions
-    if (error.code !== "23505") {
-      return NextResponse.json(
-        { error: "Failed to persist short URL." },
-        { status: 500 }
-      );
+    try {
+      const drop = await createDrop({ shortId, originalUrl: validation.url, accessMode: "public" });
+      return Response.json({ shortUrl: `${origin}/${drop.shortId}` });
+    } catch (error) {
+      if (attempt === 2) return jsonError(error instanceof Error ? error.message : "Failed to persist short URL.", 500);
     }
   }
-
-  return NextResponse.json(
-    { error: "Could not allocate a unique short URL slug. Please retry." },
-    { status: 500 }
-  );
+  return jsonError("Could not allocate a unique short URL slug.", 500);
 }
