@@ -21,7 +21,7 @@ import { SPRING_SMOOTH, triggerHaptic } from "@/lib/motion";
 type StagedFile = { id: string; file: File; path: string; preview?: string };
 const stages = [{ id: "zipping", label: "Bundle", detail: "Lossless JSZip archive" },{ id: "sealing", label: "Seal", detail: "AES-256-GCM in this tab" },{ id: "uploading", label: "Upload", detail: "Measured network throughput" },{ id: "linking", label: "Shorten", detail: "CSPRNG slug + expiry policy" }];
 
-export function GlobalWorkbench() {
+export function GlobalWorkbench({ embedded = false }: { embedded?: boolean } = {}) {
   const [files, setFiles] = useState<StagedFile[]>([]); const [options, setOptions] = useState<DropOptions>(defaultDropOptions);
   const [busy, setBusy] = useState(false); const [telemetry, setTelemetry] = useState<UploadTelemetry | null>(null); const [result, setResult] = useState<SealedDrop | null>(null); const [error, setError] = useState("");
   const [overLimit, setOverLimit] = useState(false);
@@ -90,9 +90,9 @@ export function GlobalWorkbench() {
     } finally { setBusy(false); }
   };
   const handoff = () => { setNearbyHandoff(files.map((item) => item.file)); router.push("/nearby?handoff=1"); };
-  return <div ref={workbench} className="relative mx-auto w-full max-w-[960px]" style={{ perspective: 1200 }}>
+  return <div ref={workbench} className="relative mx-auto w-full max-w-[960px]" style={embedded ? undefined : { perspective: 1200 }}>
     <GlobalDropOverlay label="Release to stage · seal locally with AES-256-GCM" onDrop={(data) => void onDrop(data)}/>
-    <motion.div style={reducedMotion ? { transformOrigin: "50% 0%" } : { rotateX, scale, y, transformOrigin: "50% 0%" }} className="surface-card overflow-hidden rounded-2xl p-2">
+    <motion.div style={embedded || reducedMotion ? { transformOrigin: "50% 0%" } : { rotateX, scale, y, transformOrigin: "50% 0%" }} className="surface-card overflow-hidden rounded-2xl p-2">
       <div className="flex h-10 items-center justify-between px-2"><span className="flex items-center gap-2 text-[11px] text-secondary"><span className="dot" style={{ background: "var(--success)" }}/>Global Link workbench</span><span className="numeric text-[9px] text-muted">MAX 50 MB · ZERO SIGN-UP</span></div>
       <AnimatePresence mode="wait">{result ? <ShareReady key="ready" result={result} ttl={options.ttl} onReset={() => { setResult(null); setFiles([]); setOptions(defaultDropOptions); }}/> : <motion.div key="editor" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: .985 }} className="grid gap-2 lg:grid-cols-[1.06fr_.94fr]">
         <div className="rounded-xl border border-hairline bg-canvas p-3">

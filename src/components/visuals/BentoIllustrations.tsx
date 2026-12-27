@@ -1,17 +1,172 @@
 "use client";
-import { motion } from "motion/react";
+import { useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 
 const stroke = "var(--text-secondary)";
+
 export function P2pBridgeIllustration() {
-  return <svg viewBox="0 0 480 300" className="h-full w-full" fill="none" aria-label="Two devices connected directly without a cloud"><path d="M164 150h48V98h56v52h48" stroke="var(--hairline-strong)" strokeWidth="1.25"/><motion.path d="M164 150h48V98h56v52h48" stroke={stroke} strokeWidth="1.25" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true }} transition={{ duration: 1.1 }}/><g stroke={stroke} strokeWidth="1.25"><rect x="74" y="102" width="90" height="98" rx="9"/><path d="M83 114h72M83 186h72"/><rect x="316" y="92" width="90" height="116" rx="16"/><path d="M350 101h22M352 196h18"/></g><circle cx="240" cy="98" r="4" fill="var(--success)"/><motion.circle r="3" fill="var(--text-primary)" animate={{ cx: [164,212,212,268,268,316], cy: [150,150,98,98,150,150], opacity: [0,1,1,1,1,0] }} transition={{ duration: 3.2, repeat: Infinity, ease: "linear" }}/><g opacity=".35" stroke={stroke} strokeWidth="1" strokeDasharray="3 4"><path d="M220 240c0-16 40-16 40 0-20 14-20 14-40 0Z"/><path d="M228 239v-12m12 12v-12"/></g><text x="240" y="272" textAnchor="middle" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">NO CLOUD IN THE DATA PATH</text></svg>;
+  const reduced = useReducedMotion();
+  return (
+    <svg viewBox="0 0 480 300" className="h-full w-full" fill="none" aria-label="Two devices connected directly without a cloud">
+      <path d="M164 150h48V98h56v52h48" stroke="var(--hairline-strong)" strokeWidth="1.25" />
+      <motion.path
+        d="M164 150h48V98h56v52h48"
+        stroke={stroke}
+        strokeWidth="1.25"
+        initial={reduced ? { pathLength: 1 } : { pathLength: 0 }}
+        whileInView={{ pathLength: 1 }}
+        viewport={{ once: true }}
+        transition={{ duration: reduced ? 0 : 0.9, ease: [0.23, 1, 0.32, 1] }}
+      />
+      <g stroke={stroke} strokeWidth="1.25">
+        <rect x="74" y="102" width="90" height="98" rx="9" fill="var(--surface)" />
+        <path d="M83 114h72M83 186h72" opacity=".6" />
+        <rect x="316" y="92" width="90" height="116" rx="16" fill="var(--surface)" />
+        <path d="M350 101h22M352 196h18" opacity=".6" />
+      </g>
+      <circle cx="240" cy="98" r="4" fill="var(--success)" />
+      {!reduced && (
+        <>
+          <motion.circle
+            r="3"
+            fill="var(--text-primary)"
+            animate={{ cx: [164, 212, 212, 268, 268, 316], cy: [150, 150, 98, 98, 150, 150], opacity: [0, 1, 1, 1, 1, 0] }}
+            transition={{ duration: 2.8, repeat: Infinity, ease: "linear" }}
+          />
+          <motion.circle
+            r="2.5"
+            fill="var(--success)"
+            animate={{ cx: [316, 268, 268, 212, 212, 164], cy: [150, 150, 98, 98, 150, 150], opacity: [0, 0.85, 0.85, 0.85, 0.85, 0] }}
+            transition={{ duration: 2.8, delay: 1.4, repeat: Infinity, ease: "linear" }}
+          />
+        </>
+      )}
+      <g opacity=".35" stroke={stroke} strokeWidth="1" strokeDasharray="3 4">
+        <path d="M220 236c0-16 40-16 40 0-20 14-20 14-40 0Z" />
+        <path d="M228 235v-12m12 12v-12" />
+      </g>
+      <text x="240" y="272" textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontFamily="var(--font-geist-mono)">
+        No cloud in the data path
+      </text>
+    </svg>
+  );
 }
+
 export function SealIllustration() {
-  return <svg viewBox="0 0 480 300" className="group h-full w-full" fill="none" aria-label="A local file becomes encrypted ciphertext"><path d="M238 54v196" stroke="var(--hairline-strong)" strokeDasharray="3 5"/><path d="M228 66h20v172h-20" stroke="var(--hairline-strong)"/><motion.g initial={{ x: 0 }} whileHover={{ x: 115 }} transition={{ type: "spring", stiffness: 220, damping: 25 }}><rect x="64" y="82" width="150" height="136" rx="10" fill="var(--surface)" stroke={stroke} strokeWidth="1.25"/><path d="M82 107h78M82 126h112M82 145h90M82 164h105M82 183h62" stroke={stroke} strokeWidth="3" strokeLinecap="round" opacity=".55"/><text x="82" y="99" fill="var(--text-primary)" fontSize="10" fontFamily="var(--font-geist-mono)">secret.env</text></motion.g><g opacity=".7"><rect x="275" y="82" width="140" height="136" rx="10" fill="var(--canvas)" stroke="var(--hairline-strong)"/>{["A9 4F 11","88 B2 0C","F1 7D 32","04 AE 9B","6C D0 1A"].map((text,index) => <text key={text} x="294" y={119+index*21} fill="var(--text-muted)" fontSize="10" fontFamily="var(--font-geist-mono)">{text}</text>)}<circle cx="390" cy="99" r="4" fill="var(--success)"/><path d="M386 99v-3a4 4 0 0 1 8 0v3m-9 0h10v8h-10z" stroke="var(--success)" strokeWidth="1"/></g><text x="238" y="274" textAnchor="middle" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">HOVER TO CROSS THE LOCAL VAULT THRESHOLD</text></svg>;
+  const [sealed, setSealed] = useState(false);
+  const reduced = useReducedMotion();
+
+  return (
+    <button
+      type="button"
+      onClick={() => setSealed((prev) => !prev)}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse") setSealed(true); }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") setSealed(false); }}
+      className="block h-full w-full cursor-pointer text-left outline-none focus-visible:ring-1 focus-visible:ring-primary"
+      aria-pressed={sealed}
+      aria-label="Toggle local encryption preview"
+    >
+      <svg viewBox="0 0 480 300" className="h-full w-full" fill="none">
+        <path d="M238 52v192" stroke="var(--hairline-strong)" strokeDasharray="3 5" />
+        <path d="M228 64h20v168h-20" stroke="var(--hairline-strong)" />
+        <motion.g
+          animate={{ x: sealed ? 116 : 0 }}
+          transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 260, damping: 28, mass: 0.9 }}
+        >
+          <rect x="64" y="82" width="148" height="136" rx="10" fill="var(--surface)" stroke={sealed ? "var(--success)" : stroke} strokeWidth="1.25" />
+          <motion.g animate={{ opacity: sealed ? 0 : 1 }} transition={{ duration: reduced ? 0 : 0.16 }}>
+            <path d="M82 108h78M82 127h110M82 146h88M82 165h104M82 184h60" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" opacity=".55" />
+            <text x="82" y="99" fill="var(--text-primary)" fontSize="10" fontFamily="var(--font-geist-mono)">secret.env</text>
+          </motion.g>
+          <motion.g animate={{ opacity: sealed ? 1 : 0 }} transition={{ duration: reduced ? 0 : 0.18 }}>
+            <text x="82" y="99" fill="var(--success)" fontSize="10" fontFamily="var(--font-geist-mono)">BLKD v1</text>
+            {["A9 4F 11 08", "88 B2 0C E4", "F1 7D 32 9A", "04 AE 9B C1", "6C D0 1A 7F"].map((row, idx) => (
+              <text key={row} x="82" y={122 + idx * 19} fill="var(--text-muted)" fontSize="9.5" fontFamily="var(--font-geist-mono)">{row}</text>
+            ))}
+          </motion.g>
+        </motion.g>
+        <g opacity={sealed ? 0.25 : 0.72}>
+          <rect x="275" y="82" width="140" height="136" rx="10" fill="var(--canvas)" stroke="var(--hairline-strong)" strokeDasharray="3 3" />
+          <text x="345" y="153" textAnchor="middle" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">VAULT</text>
+        </g>
+        <text x="238" y="272" textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontFamily="var(--font-geist-mono)">
+          {sealed ? "Sealed locally — tap or leave to reset" : "Hover or tap to seal before upload"}
+        </text>
+      </svg>
+    </button>
+  );
 }
+
 export function LinkQrIllustration() {
+  const reduced = useReducedMotion();
   const modules = [0,1,2,3,4,6,8,9,10,11,12,14,16,17,18,19,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168];
-  return <svg viewBox="0 0 480 300" className="h-full w-full" fill="none" aria-label="A QR code and link separated by a browser-server trust boundary"><g transform="translate(56 62)"><rect width="144" height="144" rx="12" fill="var(--surface)" stroke={stroke} strokeWidth="1.25"/>{modules.filter((n) => (n*7)%11<6).map((n) => <rect key={n} x={14+(n%10)*11.5} y={14+Math.floor(n/10)*11.5} width="7" height="7" rx="2" fill={stroke} opacity=".7"/>)}</g><path d="M274 50v200" stroke="var(--hairline-strong)" strokeDasharray="3 5"/><text x="235" y="37" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">BROWSER</text><text x="289" y="37" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">SERVER</text><rect x="295" y="102" width="140" height="48" rx="24" fill="var(--surface)" stroke={stroke} strokeWidth="1.25"/><text x="313" y="130" fill="var(--text-secondary)" fontSize="10" fontFamily="var(--font-geist-mono)">/aB3xY9z#k=…</text><path d="M201 134h72" stroke={stroke} strokeWidth="1.25"/><motion.circle cy="134" r="3" fill="var(--success)" animate={{ cx: [204,260,260], opacity: [0,1,0] }} transition={{ duration: 2.2, repeat: Infinity }}/><path d="M264 124v20" stroke="var(--warning)"/><text x="240" y="252" textAnchor="middle" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">FRAGMENTS STOP AT THE TRUST BOUNDARY</text></svg>;
+  return (
+    <svg viewBox="0 0 480 300" className="h-full w-full" fill="none" aria-label="A QR code and link separated by a browser-server trust boundary">
+      <g transform="translate(56 62)">
+        <rect width="144" height="144" rx="12" fill="var(--surface)" stroke={stroke} strokeWidth="1.25" />
+        {modules.filter((n) => (n * 7) % 11 < 6).map((n) => (
+          <rect key={n} x={14 + (n % 10) * 11.5} y={14 + Math.floor(n / 10) * 11.5} width="7" height="7" rx="2" fill={stroke} opacity=".7" />
+        ))}
+      </g>
+      <path d="M274 50v194" stroke="var(--hairline-strong)" strokeDasharray="3 5" />
+      <text x="234" y="38" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">BROWSER</text>
+      <text x="288" y="38" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">SERVER</text>
+      <rect x="295" y="108" width="140" height="48" rx="24" fill="var(--surface)" stroke={stroke} strokeWidth="1.25" />
+      <text x="313" y="136" fill="var(--text-secondary)" fontSize="10" fontFamily="var(--font-geist-mono)">/aB3xY9z#k=…</text>
+      <path d="M201 132h72" stroke={stroke} strokeWidth="1.25" />
+      {!reduced && (
+        <motion.circle
+          cy="132"
+          r="3"
+          fill="var(--success)"
+          animate={{ cx: [204, 260, 260], opacity: [0, 1, 0] }}
+          transition={{ duration: 2.2, repeat: Infinity }}
+        />
+      )}
+      <path d="M264 122v20" stroke="var(--warning)" strokeWidth="1.5" />
+      <text x="240" y="272" textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontFamily="var(--font-geist-mono)">
+        Fragments stop at the browser boundary
+      </text>
+    </svg>
+  );
 }
+
 export function DecryptIllustration() {
-  return <svg viewBox="0 0 480 300" className="group h-full w-full" fill="none" aria-label="Ciphertext decrypts into readable lines with verification"><rect x="65" y="52" width="350" height="196" rx="12" fill="var(--surface)" stroke={stroke} strokeWidth="1.25"/><path d="M65 82h350" stroke="var(--hairline-strong)"/><circle cx="84" cy="67" r="3" fill="var(--success)"/><path d="M98 67h64" stroke="var(--hairline-strong)"/><g transform="translate(240 148) rotate(-90)"><circle r="43" stroke="var(--hairline)" strokeWidth="4"/><motion.circle r="43" stroke="var(--success)" strokeWidth="4" strokeLinecap="round" strokeDasharray="270" initial={{ strokeDashoffset: 270 }} whileInView={{ strokeDashoffset: 0 }} viewport={{ once: true }} transition={{ duration: 1.4 }}/></g><motion.g initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} transition={{ delay: .7 }}><path d="M98 116h62M98 138h78M98 160h48M98 182h70M98 204h83" stroke={stroke} strokeWidth="3" strokeLinecap="round" opacity=".55"/><path d="m226 147 10 10 20-23" stroke="var(--success)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><text x="326" y="145" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">AUTH TAG</text><text x="326" y="161" fill="var(--success)" fontSize="9" fontFamily="var(--font-geist-mono)">VERIFIED</text></motion.g><text x="240" y="274" textAnchor="middle" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">DECRYPT + VERIFY BEFORE RENDER</text></svg>;
+  const reduced = useReducedMotion();
+  return (
+    <svg viewBox="0 0 480 300" className="h-full w-full" fill="none" aria-label="Ciphertext decrypts into readable lines with verification">
+      <rect x="65" y="52" width="350" height="196" rx="12" fill="var(--surface)" stroke={stroke} strokeWidth="1.25" />
+      <path d="M65 82h350" stroke="var(--hairline-strong)" />
+      <circle cx="84" cy="67" r="3" fill="var(--success)" />
+      <path d="M98 67h64" stroke="var(--hairline-strong)" />
+      <g transform="translate(240 154) rotate(-90)">
+        <circle r="43" stroke="var(--hairline)" strokeWidth="4" />
+        <motion.circle
+          r="43"
+          stroke="var(--success)"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray="270"
+          initial={reduced ? { strokeDashoffset: 0 } : { strokeDashoffset: 270 }}
+          whileInView={{ strokeDashoffset: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: reduced ? 0 : 1.15, ease: [0.23, 1, 0.32, 1] }}
+        />
+      </g>
+      <motion.g
+        initial={reduced ? { opacity: 1 } : { opacity: 0 }}
+        whileInView={{ opacity: 1 }}
+        viewport={{ once: true }}
+        transition={{ delay: reduced ? 0 : 0.45, duration: reduced ? 0 : 0.3 }}
+      >
+        <path d="M98 118h62M98 140h78M98 162h48M98 184h70M98 206h83" stroke={stroke} strokeWidth="2.5" strokeLinecap="round" opacity=".55" />
+        <path d="m226 153 10 10 20-23" stroke="var(--success)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        <text x="318" y="150" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">AUTH TAG</text>
+        <text x="318" y="166" fill="var(--success)" fontSize="9" fontFamily="var(--font-geist-mono)">VERIFIED</text>
+      </motion.g>
+      <text x="240" y="272" textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontFamily="var(--font-geist-mono)">
+        Decrypt and verify before render
+      </text>
+    </svg>
+  );
 }

@@ -1,15 +1,68 @@
 import type { Metadata } from "next";
-import { GlobalWorkbench } from "@/features/vault/GlobalWorkbench";
+import { HeroSection } from "@/components/HeroSection";
 import { MarketingContent } from "@/components/MarketingContent";
 import { homeFaqs } from "@/data/faqs";
 import { howToSteps } from "@/data/how-to";
-export const metadata: Metadata = { title:"BlinkDrop — Share Directly or Drop Encrypted",description:"Send files and folders peer-to-peer over your network, or seal up to 50 MB of files, code, and Markdown with AES-256-GCM behind expiring short links and offline QR codes.",alternates:{canonical:"/"} };
-const site=process.env.NEXT_PUBLIC_SITE_URL||"https://blinkdrop.app";
-const jsonLd={"@context":"https://schema.org","@graph":[
-  {"@type":"SoftwareApplication","@id":`${site}/#software`,name:"BlinkDrop",applicationCategory:"UtilitiesApplication",operatingSystem:"Web, iOS, Android, Windows, macOS, Linux",offers:{"@type":"Offer",price:"0",priceCurrency:"USD"},description:"Cross-platform peer-to-peer file sharing and zero-signup AES-256-GCM encrypted drops.",featureList:["WebRTC P2P files and folders","AES-256-GCM BLKD envelopes","Offline QR codes","Expiring and burn-after-view links","Encrypted code and Markdown sharing"],speakable:{"@type":"SpeakableSpecification",cssSelector:["h1","section > div > p"]}},
-  {"@type":"WebSite","@id":`${site}/#website`,name:"BlinkDrop",url:site,inLanguage:"en"},
-  {"@type":"Organization","@id":`${site}/#organization`,name:"BlinkDrop",url:site,logo:`${site}/icon`},
-  {"@type":"HowTo",name:"Share and verify a file with BlinkDrop",step:howToSteps.map((step,index)=>({"@type":"HowToStep",position:index+1,name:step.name,text:step.text}))},
-  {"@type":"FAQPage",mainEntity:homeFaqs.map(([question,answer])=>({"@type":"Question",name:question,acceptedAnswer:{"@type":"Answer",text:answer}}))},
-]};
-export default function HomePage(){return <main><section className="relative overflow-hidden px-4 pb-16 pt-12 md:px-8 md:pt-16"><div aria-hidden="true" className="hero-glow pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px]"/><div className="mx-auto mb-10 max-w-[850px] text-center"><div className="mb-5 flex flex-wrap items-center justify-center gap-2">{["Direct P2P","AES-256-GCM","No Sign-Up","Any OS"].map((pill,index)=><span key={pill} className="pill bg-surface/60 backdrop-blur-sm" style={index<2?{color:"var(--success)"}:undefined}><span className="dot"/>{pill}</span>)}</div><h1 className="text-balance text-[clamp(2.5rem,5.4vw,4.75rem)] font-medium leading-[1.01] tracking-[-.055em]">Share directly or drop encrypted. <span className="text-secondary">No sign-up required.</span></h1><p className="mx-auto mt-5 max-w-[730px] text-pretty text-[13px] leading-7 text-secondary md:text-[15px]">Send files and folders peer-to-peer over your network, or seal up to 50 MB of files, syntax-highlighted code, and Markdown with AES-256-GCM behind expiring short links and offline QR codes.</p></div><GlobalWorkbench/></section><MarketingContent/><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(jsonLd)}}/></main>;}
+
+export const metadata: Metadata = {
+  title: "BlinkDrop — Share Directly or Drop Encrypted",
+  description:
+    "Send files and folders peer-to-peer over your network, or seal up to 50 MB of files, code, and Markdown with AES-256-GCM behind expiring short links and offline QR codes.",
+  alternates: { canonical: "/" },
+};
+
+const site = process.env.NEXT_PUBLIC_SITE_URL || "https://blinkdrop.app";
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${site}/#software`,
+      name: "BlinkDrop",
+      applicationCategory: "UtilitiesApplication",
+      operatingSystem: "Web, iOS, Android, Windows, macOS, Linux",
+      offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      description:
+        "Cross-platform peer-to-peer file sharing and zero-signup AES-256-GCM encrypted drops.",
+      featureList: [
+        "WebRTC P2P files and folders",
+        "AES-256-GCM BLKD envelopes",
+        "Offline QR codes",
+        "Expiring and burn-after-view links",
+        "Encrypted code and Markdown sharing",
+      ],
+      speakable: { "@type": "SpeakableSpecification", cssSelector: ["h1", "section > div > p"] },
+    },
+    { "@type": "WebSite", "@id": `${site}/#website`, name: "BlinkDrop", url: site, inLanguage: "en" },
+    { "@type": "Organization", "@id": `${site}/#organization`, name: "BlinkDrop", url: site, logo: `${site}/icon` },
+    {
+      "@type": "HowTo",
+      name: "Share and verify a file with BlinkDrop",
+      step: howToSteps.map((step, index) => ({
+        "@type": "HowToStep",
+        position: index + 1,
+        name: step.name,
+        text: step.text,
+      })),
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: homeFaqs.map(([question, answer]) => ({
+        "@type": "Question",
+        name: question,
+        acceptedAnswer: { "@type": "Answer", text: answer },
+      })),
+    },
+  ],
+};
+
+export default function HomePage() {
+  return (
+    <main>
+      <HeroSection />
+      <MarketingContent />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+    </main>
+  );
+}
