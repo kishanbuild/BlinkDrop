@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { BlinkDropMark } from "@/components/visuals/BlinkDropMark";
 import { QrFrame } from "@/components/visuals/QrFrame";
 import { useApp, type Transfer } from "@/components/providers";
-import { EASE_OUT_EXPO, SPRING_SMOOTH, SPRING_SNAPPY } from "@/lib/motion";
+import { SPRING_SMOOTH, SPRING_SNAPPY } from "@/lib/motion";
 import { formatBytes, formatDuration } from "@/lib/share";
 
 function GithubIcon({ size = 14 }: { size?: number }) {
@@ -26,7 +26,10 @@ function XIcon({ size = 13 }: { size?: number }) {
   );
 }
 
-const studioTabs = [{ href: "/", label: "Files & Folders", icon: Files }, { href: "/code-snippets", label: "Code", icon: Code2 }, { href: "/txt-share", label: "Markdown", icon: Braces }, { href: "/open", label: "Decrypt", icon: ShieldCheck }];
+const NAV_MODES = [
+  { href: "/nearby", label: "Nearby (P2P)", icon: Radio },
+  { href: "/", label: "Global Link", icon: Link2 },
+];
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -38,7 +41,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [standalone, setStandalone] = useState(false);
   const [iosGuide, setIosGuide] = useState(false);
   const active = transfers.some((item) => item.status === "active");
-  const isStudio = studioTabs.some((tab) => tab.href === pathname);
   const toggleTheme = useCallback(() => {
     const next = !document.documentElement.classList.contains("light");
     document.documentElement.classList.toggle("light", next); document.documentElement.classList.toggle("dark", !next);
@@ -81,19 +83,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="mx-auto flex h-[60px] max-w-[1440px] items-center justify-between gap-3 px-4 md:px-7">
         <Link href="/" className="group flex items-center gap-2.5" aria-label="BlinkDrop home"><BlinkDropMark/><span className="text-[15px] font-semibold tracking-[-.035em]">BlinkDrop</span></Link>
         <nav className="absolute left-1/2 hidden -translate-x-1/2 rounded-full border border-hairline bg-surface p-1 md:flex" aria-label="Primary transfer mode">
-          {[{ href: "/nearby", label: "Nearby (P2P)", icon: Radio }, { href: "/", label: "Global Link", icon: Link2 }].map((item) => {
+          {NAV_MODES.map((item) => {
             const selected = item.href === "/nearby" ? pathname === "/nearby" : pathname !== "/nearby";
-            return <Link key={item.href} href={item.href} className={`relative flex h-8 items-center gap-2 rounded-full px-3.5 text-[12px] font-medium transition-colors ${selected ? "text-primary" : "text-muted hover:text-secondary"}`}>{selected && <motion.span layoutId="primary-mode-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full border border-hairline bg-elevated"/>}<item.icon className="relative" size={13} strokeWidth={1.5}/><span className="relative">{item.label}</span></Link>;
+            return <Link key={item.href} href={item.href} className={`relative flex h-8 items-center gap-2 rounded-full px-3.5 text-[12px] font-medium transition-colors duration-150 ${selected ? "text-primary" : "text-muted hover:text-secondary"}`}>{selected && <motion.span layoutId="primary-mode-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full border border-hairline bg-elevated"/>}<item.icon className="relative" size={13} strokeWidth={1.5}/><span className="relative">{item.label}</span></Link>;
           })}
         </nav>
         <div className="flex items-center gap-0.5">
-          <button onClick={() => setPaletteOpen(true)} className="hidden h-8 items-center gap-2 rounded-lg border border-hairline px-2 text-[11px] text-muted hover:border-hairline-strong hover:text-secondary sm:flex" aria-label="Open command palette"><Command size={13} strokeWidth={1.5}/><kbd>⌘K</kbd></button>
+          <button onClick={() => setPaletteOpen(true)} className="hidden h-8 items-center gap-2 rounded-lg border border-hairline px-2 text-[11px] text-muted transition-[border-color,color,transform] duration-150 ease-[var(--ease-out)] hover:border-hairline-strong hover:text-secondary active:scale-[0.97] sm:flex" aria-label="Open command palette"><Command size={13} strokeWidth={1.5}/><kbd>⌘K</kbd></button>
           <button onClick={() => setDrawerOpen(true)} className="icon-btn relative" aria-label="Open transfer history"><History size={17} strokeWidth={1.5}/>{active && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ background: "var(--success)" }}/>}</button>
           <button onClick={toggleTheme} className="icon-btn" aria-label={light ? "Use dark theme" : "Use light theme"}>{light ? <Moon size={16} strokeWidth={1.5}/> : <Sun size={16} strokeWidth={1.5}/>}</button>
-          {!standalone && <button onClick={() => void install()} className="ml-1 hidden min-h-8 items-center gap-1.5 rounded-full border border-hairline bg-surface px-3 text-[11px] font-medium text-secondary hover:border-hairline-strong hover:text-primary lg:flex"><Download size={12} strokeWidth={1.5}/>Install App</button>}
+          {!standalone && <button onClick={() => void install()} className="ml-1 hidden min-h-8 items-center gap-1.5 rounded-full border border-hairline bg-surface px-3 text-[11px] font-medium text-secondary transition-[border-color,color,transform] duration-150 ease-[var(--ease-out)] hover:border-hairline-strong hover:text-primary active:scale-[0.97] lg:flex"><Download size={12} strokeWidth={1.5}/>Install App</button>}
         </div>
       </div>
-      {isStudio && <nav className="mx-auto flex h-10 max-w-[960px] items-center gap-5 overflow-x-auto px-5 md:px-2" aria-label="Global Link studio">{studioTabs.map((tab) => <Link key={tab.href} href={tab.href} className={`relative flex h-full shrink-0 items-center gap-1.5 text-[11px] ${pathname === tab.href ? "text-primary" : "text-muted hover:text-secondary"}`}><tab.icon size={12} strokeWidth={1.5}/>{tab.label}{pathname === tab.href && <motion.span layoutId="studio-tab" transition={SPRING_SNAPPY} className="absolute inset-x-0 bottom-0 h-px bg-primary"/>}</Link>)}</nav>}
     </header>
     {children}
     <footer className="mt-24 border-t border-hairline px-5 py-10 md:px-8">
@@ -150,9 +151,53 @@ function Modal({ children, onClose, title }: { children: ReactNode; onClose: () 
 
 function CommandPalette({ open, onClose, commands }: { open: boolean; onClose: () => void; commands: { label: string; hint: string; icon: typeof Radio; run: () => void }[] }) {
   const [query, setQuery] = useState(""); const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (!open) return; const timer = window.setTimeout(() => { setQuery(""); inputRef.current?.focus(); }, 50); return () => window.clearTimeout(timer); }, [open]);
+  useEffect(() => { if (!open) return; const timer = window.setTimeout(() => { setQuery(""); inputRef.current?.focus(); }, 0); return () => window.clearTimeout(timer); }, [open]);
   const filtered = commands.filter((item) => `${item.label} ${item.hint}`.toLowerCase().includes(query.toLowerCase()));
-  return <AnimatePresence>{open && <motion.div className="fixed inset-0 z-[85] flex items-start justify-center bg-black/50 px-4 pt-[14vh] backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12, ease: EASE_OUT_EXPO }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><motion.div role="dialog" aria-modal="true" aria-label="Command palette" initial={{ opacity: 0, y: -6, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: .98 }} transition={{ duration: 0.14, ease: EASE_OUT_EXPO }} className="w-full max-w-[540px] overflow-hidden rounded-2xl border border-hairline bg-elevated shadow-2xl"><div className="flex items-center gap-3 border-b border-hairline px-4"><Search size={16} className="text-muted"/><input ref={inputRef} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && filtered[0]) { filtered[0].run(); onClose(); } }} placeholder="Jump to a mode or action…" className="h-14 flex-1 bg-transparent text-sm outline-none" aria-label="Search commands"/><kbd>Esc</kbd></div><div className="max-h-[360px] overflow-auto p-2">{filtered.map((item) => <button key={item.label} onClick={() => { item.run(); onClose(); }} className="group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors duration-100 hover:bg-hover active:scale-[0.99]"><item.icon size={16} strokeWidth={1.5} className="text-muted transition-colors duration-100 group-hover:text-primary"/><span className="flex-1"><span className="block text-[13px] text-primary">{item.label}</span><span className="mt-0.5 block text-[10px] text-muted">{item.hint}</span></span><ChevronRight size={13} className="text-muted transition-transform duration-150 group-hover:translate-x-0.5"/></button>)}{!filtered.length && <p className="p-8 text-center text-xs text-muted">No matching command.</p>}</div></motion.div></motion.div>}</AnimatePresence>;
+  if (!open) return null;
+  return (
+    <div
+      className="fixed inset-0 z-[85] flex items-start justify-center bg-black/50 px-4 pt-[14vh] backdrop-blur-sm"
+      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        className="w-full max-w-[540px] overflow-hidden rounded-2xl border border-hairline bg-elevated shadow-2xl"
+      >
+        <div className="flex items-center gap-3 border-b border-hairline px-4">
+          <Search size={16} className="text-muted"/>
+          <input
+            ref={inputRef}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter" && filtered[0]) { filtered[0].run(); onClose(); } }}
+            placeholder="Jump to a mode or action…"
+            className="h-14 flex-1 bg-transparent text-sm outline-none"
+            aria-label="Search commands"
+          />
+          <kbd>Esc</kbd>
+        </div>
+        <div className="max-h-[360px] overflow-auto p-2">
+          {filtered.map((item) => (
+            <button
+              key={item.label}
+              onClick={() => { item.run(); onClose(); }}
+              className="group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors duration-100 hover:bg-hover active:scale-[0.99]"
+            >
+              <item.icon size={16} strokeWidth={1.5} className="text-muted transition-colors duration-100 group-hover:text-primary"/>
+              <span className="flex-1">
+                <span className="block text-[13px] text-primary">{item.label}</span>
+                <span className="mt-0.5 block text-[10px] text-muted">{item.hint}</span>
+              </span>
+              <ChevronRight size={13} className="text-muted transition-transform duration-150 ease-[var(--ease-out)] group-hover:translate-x-0.5"/>
+            </button>
+          ))}
+          {!filtered.length && <p className="p-8 text-center text-xs text-muted">No matching command.</p>}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function TransferDrawer() {
