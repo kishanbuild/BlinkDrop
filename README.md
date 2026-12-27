@@ -2,14 +2,16 @@
 
 <img src="./public/Logo.png" alt="BlinkDrop" width="220" />
 
-### Encrypted File, Code Snippet & Markdown Sharing — Zero Sign-Up
+### Direct P2P & Zero-Signup Encrypted File Sharing
 
-[![Next.js 15](https://img.shields.io/badge/Next.js-15-000000?style=flat-square&logo=nextdotjs)](https://nextjs.org/)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16-000000?style=flat-square&logo=nextdotjs)](https://nextjs.org/)
+[![React 19](https://img.shields.io/badge/React-19-149ECA?style=flat-square&logo=react&logoColor=white)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![WebRTC DTLS](https://img.shields.io/badge/P2P-WebRTC_DTLS-10B981?style=flat-square)](https://webrtc.org/)
 [![Web Crypto AES-256-GCM](https://img.shields.io/badge/Encryption-AES--256--GCM-10B981?style=flat-square)](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto)
-[![Supabase](https://img.shields.io/badge/Supabase-Storage_%26_Postgres-3ECF8E?style=flat-square&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
-[Live Demo (`blinkdrop.vercel.app`)](https://blinkdrop.vercel.app/) · [Source Code](https://github.com/thekishandev/BlinkDrop) · [Walkthrough Video (`.webm`)](./public/blinkdrop-demo.webm)
+[Live Demo](https://blinkdrop.vercel.app/) · [GitHub](https://github.com/kishanbuild/) · [X (@kishanbuild)](https://x.com/kishanbuild) · [Walkthrough Video](./public/blinkdrop-demo.webm)
 
 </div>
 
@@ -19,40 +21,30 @@
 
 ## Overview
 
-**BlinkDrop** is a zero-signup file, code snippet, and Markdown note sharing web application built with **Next.js 15 App Router**, **Web Crypto AES-256-GCM**, **CodeMirror 6**, and **Supabase**. Payloads and filenames can be sealed inside an encrypted binary envelope right inside the browser before leaving the device, then shared via validated short links or locally rendered QR codes.
+**BlinkDrop** combines two complementary transfer planes inside one monochrome, keyboard-first workspace — **zero sign-up required**:
 
-### Interactive Walkthrough
-
-<div align="center">
-  <img src="./public/blinkdrop-demo.gif" alt="BlinkDrop Interactive Walkthrough" width="840" />
-</div>
-
-> Full-resolution recording: [`public/blinkdrop-demo.webm`](./public/blinkdrop-demo.webm)
+1. **Nearby (P2P)** — Direct browser-to-browser transfers over **WebRTC DataChannels (DTLS)** with Supabase Realtime signaling (and a BroadcastChannel fallback for local dev), 6-digit QR pairing, 64 KiB chunking with backpressure, file ACK/retry recovery, OPFS streaming writes, and honest `getStats()` transport badges.
+2. **Global Link (Encrypted Vault)** — Asynchronous encrypted drops up to **50 MB** using **BLKD v1 AES-256-GCM** envelopes sealed in the browser, lossless JSZip folder bundling, expiring short links (`1h / 24h / 7d / 30d`), burn-after-view, 6-digit pickup codes, creator revoke tokens, local offline QR codes, and optional server-gated **WebAuthn passkeys** or **Resend email OTP invites**.
 
 ---
 
-## Core Capabilities
+## Core Surfaces
 
-| Surface / Module | Capabilities | Implementation |
+| Surface | Capabilities | Key Modules |
 | --- | --- | --- |
-| **File & ZIP Drop (`/`)** | Single-file drops or automatic multi-file ZIP bundling (up to 50 MB), optional E2E encryption, `KB`/`MB` formatting | [`FileUpload`](./src/components/ui/file-upload.tsx), [`uploadAndShare`](./src/lib/share.ts), `JSZip` |
-| **Code Snippets (`/code-snippets`)** | Syntax-highlighted CodeMirror 6 editor for TypeScript, JavaScript, Python, Java, C++, Rust, Go, and PHP | [`CodeEditor`](./src/components/CodeEditor.tsx) |
-| **Markdown Notepad (`/txt-share`)** | Live Markdown editor with custom filename control and one-click encrypted share links | [`TxtSharePage`](./src/app/txt-share/page.tsx) |
-| **Decrypt Viewer (`/open`)** | Zero-knowledge browser decryption, source-host allowlist validation, inline preview (text/code/images), and safe download | [`OpenEncryptedPage`](./src/app/open/page.tsx) |
-| **Offline QR Codes** | Generates crisp dark-mode SVG QR codes and downloadable PNG files locally with zero third-party URL leakage | [`QrCodeCard`](./src/components/QrCodeCard.tsx) |
-| **Short URL Redirector** | CSPRNG base62 slugs (`POST /api/short-url`, `GET /[slug]`) preserving client `#k=` URL fragments across `302` redirects | [`url-security.ts`](./src/lib/url-security.ts) |
-
-![BlinkDrop Modes Showcase](./public/StudioModes.png)
+| **Nearby P2P (`/nearby`)** | LAN & cross-network WebRTC DataChannel radar, 6-digit code / QR pairing, optional camera QR scan, trusted-device policy, direct text/clipboard send | [`NearbyCanvas`](./src/features/p2p/NearbyCanvas.tsx), [`useNearby`](./src/features/p2p/useNearby.ts), [`signaling.ts`](./src/features/p2p/signaling.ts) |
+| **Global Link (`/`)** | Recursive file & folder staging, thumbnails, clipboard paste, JSZip bundling, real XHR upload telemetry, BLKD v1 sealing, pickup codes & local QR | [`GlobalWorkbench`](./src/features/vault/GlobalWorkbench.tsx), [`uploader.ts`](./src/features/vault/uploader.ts) |
+| **Code Studio (`/code-snippets`)** | CodeMirror 6 workspace with 12 dynamically loaded grammars, custom zinc theme, wrap/counts/drafts, and one-click encrypted share links | [`CodeStudio`](./src/features/studio/CodeStudio.tsx), [`codemirror-theme.ts`](./src/lib/codemirror-theme.ts) |
+| **Markdown Studio (`/txt-share`)** | Safe GFM Markdown Write / Split / Preview editor with word counts, reading time, local drafts, and encrypted drop export | [`MarkdownStudio`](./src/features/studio/MarkdownStudio.tsx) |
+| **Decrypt Viewer (`/open`)** | Zero-knowledge `#k=` fragment & passphrase decryption, offline `.blinkdrop` file opening, passkey/invite gates, inline previews, ZIP extraction | [`DecryptViewer`](./src/features/vault/DecryptViewer.tsx) |
+| **Security & Guides** | Cryptographic trust boundary matrix (`/security`), 13 static SSG device/alternative/use-case guides with live workbenches, `llms.txt` & `llms-full.txt` | [`SeoGuide`](./src/components/SeoGuide.tsx), [`seo-pages.ts`](./src/data/seo-pages.ts) |
+| **PWA & Offline Shell** | Typed manifest, runtime monochrome PNG icons, production service worker (`/sw.js`), update toast, OS share target intake, `/offline` shell | [`manifest.ts`](./src/app/manifest.ts), [`sw.js`](./public/sw.js) |
 
 ---
 
-## Architecture & Security Model
+## Encryption Envelope (`BLKD v1`)
 
-![BlinkDrop System Architecture](./public/architecture.png)
-
-### Client-Side Encryption Envelope (`src/lib/crypto.ts`)
-
-When **AES-256-GCM E2E Encrypted** mode is active, BlinkDrop seals `[uint32BE metaLen][UTF-8 JSON { name, type }][payload bytes]` inside an authenticated ciphertext before uploading a `.blinkdrop` blob:
+When client-side encryption is enabled (`src/lib/crypto.ts`), filenames, MIME types, and payload bytes are sealed in a single authenticated binary envelope before upload:
 
 ```text
 +--------+---------+------+------------+-----------+-----------------------------------------------+
@@ -61,116 +53,46 @@ When **AES-256-GCM E2E Encrypted** mode is active, BlinkDrop seals `[uint32BE me
 +--------+---------+------+------------+-----------+-----------------------------------------------+
 ```
 
-- **Key-in-Fragment (`Mode 0x01`)**: Generates a 256-bit random AES-GCM key placed in `#k=<base64url>`. URL fragments stay strictly in the browser and are never sent in HTTP requests or redirect lookups.
-- **Passphrase (`Mode 0x02`)**: Derives a 256-bit AES-GCM key from a user-supplied passphrase via `PBKDF2-SHA256` (`210,000` iterations, random 16-byte salt).
-
-### Security Hardening Highlights
-
-1. **Zero Open-Redirect / `javascript:` URI Vector**: `validateShareTargetUrl()` permits only HTTPS destinations (or HTTP localhost during local dev) targeting the configured Supabase Storage object path or same-origin `/open` viewer (plus optional `ALLOWED_REDIRECT_HOSTS`). Both creation (`POST /api/short-url`) and resolution (`GET /[slug]`) re-validate the target URL.
-2. **Slug & Filename Hygiene**: `generateShortId()` uses rejection-sampled `crypto.getRandomValues` base62 slugs; `isValidShortSlug()` rejects reserved routes (`/api`, `/open`, `/txt-share`, `/code-snippets`); `sanitizeStorageFilename()` strips path traversal segments and handles extensionless files safely.
-3. **Abuse Mitigation & Security Headers**: Sliding-window per-IP rate limiting (30 req/min) on `POST /api/short-url`, `Cache-Control: no-store` on `/open` and redirect responses, plus `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, and `Permissions-Policy`.
-4. **Offline Local QR Codes**: Replaced external `api.qrserver.com` lookups with local SVG + PNG generation via `qrcode`.
+- **Mode `0x01` (Key in `#k=` Fragment)**: Random 256-bit AES-GCM key appended to the URL fragment, which stays strictly inside the browser.
+- **Mode `0x02` (Passphrase)**: 256-bit key derived via `PBKDF2-SHA256` (`210,000` iterations, random 16-byte salt).
+- **Server-gated modes** (optional WebAuthn passkeys & Resend email OTP invites) are explicitly labeled as *server-gated*, never zero-knowledge.
 
 ---
 
-## Project Structure
+## Local Development
 
-```text
-BlinkDrop/
-├── middleware.ts                    # Sets no-store cache headers on /open
-├── next.config.ts                   # Image remote patterns & HTTP security headers
-├── supabase/
-│   └── schema.sql                   # short_urls table, regex checks, RLS & files bucket setup
-├── tests/
-│   └── blinkdrop.test.ts            # Unit tests for URL security, rate limiter & AES-GCM E2EE
-├── src/
-│   ├── app/
-│   │   ├── [slug]/route.ts          # Validated 302 short-link redirect handler
-│   │   ├── api/short-url/route.ts   # Rate-limited short-link creation API
-│   │   ├── code-snippets/page.tsx   # Multi-language CodeMirror snippet surface
-│   │   ├── open/page.tsx            # Zero-knowledge client decrypt & preview viewer
-│   │   ├── txt-share/page.tsx       # Markdown notepad surface
-│   │   └── page.tsx                 # File & multi-file ZIP drop homepage
-│   ├── components/
-│   │   ├── AppHeader.tsx            # Shared navbar with live GitHub stars & mode pill
-│   │   ├── CodeEditor.tsx           # 8-language CodeMirror 6 workspace
-│   │   ├── Dock.tsx                 # Floating route dock
-│   │   ├── QrCodeCard.tsx           # Browser-local SVG & downloadable PNG QR generator
-│   │   ├── ShareResultModal.tsx     # Unified share link, encryption badge & QR modal
-│   │   └── ui/file-upload.tsx       # Drag/drop uploader, JSZip packager & encryption controls
-│   └── lib/
-│       ├── client.ts                # Lazy non-crashing Supabase browser client
-│       ├── supabase-server.ts       # Server-side Supabase client helper for route handlers
-│       ├── crypto.ts                # Web Crypto AES-256-GCM envelope & PBKDF2 derivation
-│       ├── share.ts                 # Shared upload -> encrypt -> shorten orchestration pipeline
-│       ├── actionShortUrl.ts        # Fetch wrapper for /api/short-url
-│       └── url-security.ts          # Origin allowlist, SSRF/IP checks, slug & filename guards
-└── public/                          # Logo, icons, architecture diagram, previews & demo media
-```
-
----
-
-## Local Setup & Supabase Provisioning
-
-### 1. Prerequisites
+### Prerequisites
 
 - **Node.js** `20+` and `npm`
-- A **Supabase** project (free tier works cleanly)
+- Optional: **Supabase** project (Storage + Realtime) & **PostgreSQL** (`DATABASE_URL`)
 
-### 2. Provision Database & Storage Bucket
-
-Run [`supabase/schema.sql`](./supabase/schema.sql) inside your Supabase **SQL Editor** to create:
-- `public.short_urls` table with regex check constraints (`short_id ~ '^[A-Za-z0-9_-]{4,16}$'`, `original_url ~ '^https?://'`) and RLS policies
-- Public `files` Storage bucket (50 MB object size limit) with scoped anonymous upload policy under `public/`
-
-### 3. Configure Environment Variables
-
-```bash
-cp .env.example .env.local
-```
-
-```env
-NEXT_PUBLIC_SUPABASE_URL="https://your-project-ref.supabase.co"
-NEXT_PUBLIC_SUPABASE_ANON_KEY="your-supabase-anon-key"
-SUPABASE_SERVICE_ROLE_KEY="" # Optional server key for strict RLS insert setups
-NEXT_PUBLIC_SITE_URL="http://localhost:3000"
-NEXT_PUBLIC_SHORT_URL_BASE="http://localhost:3000"
-ALLOWED_REDIRECT_HOSTS="" # Optional comma-separated extra redirect hostnames
-```
-
-### 4. Install & Run
+### Commands
 
 ```bash
 npm install
+cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
----
-
-## API Reference
-
-| Method & Route | Request | Response | Security Controls |
-| --- | --- | --- | --- |
-| `POST /api/short-url` | `{ "publicUrl": "https://..." }` | `200 { "shortUrl": "https://.../<slug>" }` | 30 req/min/IP limit, host allowlist, 3x collision retry, scheme & SSRF guards |
-| `GET /[slug]` | Path parameter `slug` | `302 Location` (preserves `#k=` fragment) | Slug regex + reserved route check, re-validates destination before redirect |
-
----
-
-## Verification
-
-Verified locally after final source edits:
+### Verification Gates
 
 ```bash
-npm test         # 8/8 unit tests passed (url-security, rate limiter, AES-256-GCM key & PBKDF2)
-npm run typecheck # tsc --noEmit exited 0
-npm run lint     # next lint --max-warnings 0 exited 0 (zero warnings or errors)
-npm run build    # Next.js 15 production build succeeded (8/8 routes compiled)
+npx next typegen
+npm run typecheck
+npm run lint
+npx vitest run
+npm run build
 ```
+
+See [`COMPLETION_REPORT.md`](./COMPLETION_REPORT.md) for exact Supabase/PostgreSQL migration steps, cleanup Edge Function scheduling, and all environment variables.
 
 ---
 
-<div align="center">
-  Built by <a href="https://github.com/thekishandev">Kishan Patel</a> · <a href="https://x.com/thekishandev">@thekishandev</a> · MIT License
-</div>
+## Author
+
+- **GitHub**: [@kishanbuild](https://github.com/kishanbuild/)
+- **X**: [@kishanbuild](https://x.com/kishanbuild)
+
+## License
+
+MIT
