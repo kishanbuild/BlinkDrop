@@ -14,7 +14,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { createPortal } from "react-dom";
-import { EASE_OUT } from "@/lib/ease";
+import { EASE_OUT } from "@/lib/motion";
 import { useFocusTrap } from "@/lib/hooks/use-focus-trap";
 import { useOnOpen } from "@/lib/hooks/use-on-open";
 import { useRowCursor } from "@/lib/hooks/use-row-cursor";
@@ -22,6 +22,7 @@ import { useTouchCapable } from "@/lib/hooks/use-touch-capable";
 import { PresenceGate } from "@/lib/presence-gate";
 import { useScrollLock } from "@/lib/scroll-lock";
 import { searchCommands } from "@/lib/command-search";
+import { readJsonStorage, removeStorage, writeJsonStorage } from "@/lib/storage";
 
 export type CommandItem = {
   id: string;
@@ -66,23 +67,15 @@ export interface CommandPaletteProps {
 const RECENT_KEY = "blinkdrop:palette:recent";
 
 function readRecent(key: string): string[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
-    return Array.isArray(value)
-      ? value.filter((id): id is string => typeof id === "string")
-      : [];
-  } catch {
-    return [];
-  }
+  const value: unknown = readJsonStorage<unknown>(key, []);
+  return Array.isArray(value)
+    ? value.filter((id): id is string => typeof id === "string")
+    : [];
 }
 
 function writeRecent(key: string, ids: string[]) {
-  try {
-    if (ids.length) localStorage.setItem(key, JSON.stringify(ids));
-    else localStorage.removeItem(key);
-  } catch {
-    // Storage blocked (private mode, quota).
-  }
+  if (ids.length) writeJsonStorage(key, ids);
+  else removeStorage(key);
 }
 
 function subscribeNoop() {
@@ -332,7 +325,6 @@ export function CommandPalette({
                     aria-controls={`${uid}-list`}
                     aria-activedescendant={rows.length > 0 ? `${uid}-opt-${active}` : undefined}
                     aria-autocomplete="list"
-                    style={{ outline: "none", outlineOffset: 0 }}
                     className={`h-12 flex-1 bg-transparent text-primary placeholder:text-muted outline-none ${
                       canTouch ? "text-base" : "text-sm"
                     }`}
