@@ -34,13 +34,25 @@ export async function GET() {
       storageProvider: provider,
     });
   } catch (error) {
-    const code =
+    const cause =
+      error && typeof error === "object" && "cause" in error && error.cause && typeof error.cause === "object"
+        ? (error.cause as { code?: unknown; message?: unknown; errno?: unknown })
+        : undefined;
+    const directCode =
       error && typeof error === "object" && "code" in error && typeof error.code === "string"
         ? error.code
         : undefined;
-    console.error("Health check DB error:", code || (error instanceof Error ? error.message : "unknown"));
+    const code =
+      (typeof cause?.code === "string" && cause.code) ||
+      directCode ||
+      "DB_CONNECT_FAILED";
+    const safeHint =
+      typeof cause?.message === "string"
+        ? cause.message.replace(/postgres(?:ql)?:\/\/\S+/gi, "[redacted]").slice(0, 140)
+        : undefined;
+    console.error("Health check DB error:", code, safeHint ?? "");
     return Response.json(
-      { ok: false, mode: "postgres", storageProvider: provider, errorCode: code ?? "DB_CONNECT_FAILED" },
+      { ok: false, mode: "postgres", storageProvider: provider, errorCode: code, hint: safeHint },
       { status: 500 },
     );
   }
