@@ -373,7 +373,7 @@ export function GlobalWorkbench({ embedded = false }: { embedded?: boolean } = {
                     : { scale: zoneHover ? 1.008 : 1 }
                 }
                 transition={SPRING_SNAPPY}
-                className={`group relative flex min-h-[212px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed px-6 py-8 text-center transition-[background-color,border-color] duration-150 ease-[var(--ease-out)] active:scale-[0.992] ${
+                className={`group relative flex min-h-[164px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border border-dashed px-5 py-6 text-center transition-[background-color,border-color] duration-150 ease-[var(--ease-out)] active:scale-[0.992] sm:min-h-[212px] sm:px-6 sm:py-8 ${
                   overLimit
                     ? "border-red-500/45 bg-red-500/[0.03]"
                     : zoneHover

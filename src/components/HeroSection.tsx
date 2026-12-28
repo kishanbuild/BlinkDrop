@@ -200,7 +200,7 @@ export function HeroSection() {
     <section
       ref={sectionRef}
       onPointerMove={handleHeroPointer}
-      className="relative overflow-hidden px-5 pb-16 pt-12 md:px-8 md:pb-24 md:pt-16 lg:pt-20"
+      className="relative overflow-hidden px-4 pb-14 pt-6 sm:px-5 sm:pt-10 md:px-8 md:pb-24 md:pt-16 lg:pt-20"
     >
       {/* Atmospheric layered backdrop */}
       <div aria-hidden="true" className="hero-aurora pointer-events-none absolute inset-0 -z-20" />
@@ -214,21 +214,21 @@ export function HeroSection() {
       )}
 
       <div className="mx-auto max-w-6xl">
-        <div className="grid items-center gap-12 lg:grid-cols-[1.03fr_0.97fr] lg:gap-14">
+        <div className="grid items-center gap-7 sm:gap-10 lg:grid-cols-[1.03fr_0.97fr] lg:gap-14">
           {/* Left column: Modern editorial headline, CTAs & live specs */}
           <div className="max-w-[560px] text-left">
             <motion.div {...enter(0)}>
               <Link
                 href="/security"
-                className="group inline-flex items-center gap-2 rounded-full border border-hairline bg-surface/85 px-3 py-1.5 text-[11.5px] font-medium text-secondary backdrop-blur-sm transition-[border-color,color,transform] duration-150 ease-[var(--ease-out)] hover:border-emerald-500/40 hover:text-primary active:scale-[0.97]"
+                className="group inline-flex items-center gap-2 rounded-full border border-hairline bg-surface/85 px-2.5 py-1 text-[10.5px] font-medium text-secondary backdrop-blur-sm transition-[border-color,color,transform] duration-150 ease-[var(--ease-out)] hover:border-emerald-500/40 hover:text-primary active:scale-[0.97] sm:px-3 sm:py-1.5 sm:text-[11.5px]"
               >
-                <span className="relative flex h-2 w-2">
+                <span className="relative flex h-1.5 w-1.5 sm:h-2 sm:w-2">
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#10b981] opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-[#10b981]" />
+                  <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#10b981] sm:h-2 sm:w-2" />
                 </span>
                 <span>BLKD v1 · WebRTC DTLS · Zero sign-up</span>
                 <ArrowRight
-                  size={12}
+                  size={11}
                   className="text-muted transition-transform duration-150 ease-[var(--ease-out)] group-hover:translate-x-0.5 group-hover:text-[#10b981]"
                 />
               </Link>
@@ -236,9 +236,9 @@ export function HeroSection() {
 
             <motion.h1
               {...enter(0.06)}
-              className="m-0 mt-6 text-[clamp(2.2rem,4.15vw,3.7rem)] font-semibold leading-[1.22] tracking-[-.044em] text-primary"
+              className="m-0 mt-4 text-[clamp(1.85rem,8vw,2.35rem)] font-semibold leading-[1.2] tracking-[-.042em] text-primary sm:mt-6 sm:text-[clamp(2.4rem,4.15vw,3.7rem)] sm:leading-[1.22] sm:tracking-[-.044em]"
             >
-              <span className="flex flex-wrap items-center gap-x-2.5 gap-y-2.5">
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-2 sm:gap-x-2.5 sm:gap-y-2.5">
                 <span className="headline-fade">Drop</span>
                 <motion.button
                   type="button"
@@ -248,12 +248,12 @@ export function HeroSection() {
                   onMouseLeave={() => setTypePaused(false)}
                   onClick={() => setTypeIndex((prev) => (prev + 1) % HERO_FILE_TYPES.length)}
                   aria-label={`File type: ${activeFileType.label}. Click to cycle.`}
-                  className="inline-flex items-center gap-2.5 rounded-full border border-hairline-strong bg-elevated/90 py-1 pl-2.5 pr-4 align-middle text-primary shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_8px_24px_-12px_rgba(0,0,0,.6)] backdrop-blur-md transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-emerald-500/40 active:scale-[0.97]"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-hairline-strong bg-elevated/90 py-1 pl-2 pr-3 align-middle text-primary shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_8px_24px_-12px_rgba(0,0,0,.6)] backdrop-blur-md transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-emerald-500/40 active:scale-[0.97] sm:gap-2.5 sm:pl-2.5 sm:pr-4"
                 >
                   {/* Tilted 2-card thumbnail stack inspired by reference */}
-                  <span className="relative inline-flex h-[0.96em] w-[1.18em] shrink-0 items-center justify-center" aria-hidden="true">
+                  <span className="relative inline-flex h-[0.92em] w-[1.12em] shrink-0 items-center justify-center sm:h-[0.96em] sm:w-[1.18em]" aria-hidden="true">
                     <span
-                      className="absolute left-[1px] top-[2px] h-[0.78em] w-[0.82em] -rotate-[10deg] rounded-[6px] border border-white/15 shadow-sm transition-colors duration-300"
+                      className="absolute left-[1px] top-[2px] h-[0.76em] w-[0.8em] -rotate-[10deg] rounded-[5px] border border-white/15 shadow-sm transition-colors duration-300 sm:h-[0.78em] sm:w-[0.82em] sm:rounded-[6px]"
                       style={{ background: activeFileType.back }}
                     />
                     <AnimatePresence mode="wait" initial={false}>
@@ -263,10 +263,10 @@ export function HeroSection() {
                         animate={{ opacity: 1, scale: 1, rotate: 6 }}
                         exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.86, rotate: 12 }}
                         transition={{ duration: reduced ? 0 : 0.2, ease: EASE_OUT_EXPO }}
-                        className="relative grid h-[0.82em] w-[0.88em] place-items-center rounded-[7px] border border-white/25 shadow-md"
+                        className="relative grid h-[0.8em] w-[0.86em] place-items-center rounded-[6px] border border-white/25 shadow-md sm:h-[0.82em] sm:w-[0.88em] sm:rounded-[7px]"
                         style={{ background: activeFileType.front, color: activeFileType.accent }}
                       >
-                        <ActiveFileIcon className="h-[0.5em] w-[0.5em]" strokeWidth={2.1} />
+                        <ActiveFileIcon className="h-[0.48em] w-[0.48em] sm:h-[0.5em] sm:w-[0.5em]" strokeWidth={2.1} />
                       </motion.span>
                     </AnimatePresence>
                   </span>
@@ -280,7 +280,7 @@ export function HeroSection() {
                         animate={{ opacity: 1, y: "0%", filter: "blur(0px)" }}
                         exit={reduced ? { opacity: 0 } : { opacity: 0, y: "-45%", filter: "blur(3px)" }}
                         transition={{ duration: reduced ? 0 : 0.22, ease: EASE_OUT_EXPO }}
-                        className="inline-block whitespace-nowrap leading-[1.08]"
+                        className="inline-block whitespace-nowrap leading-[1.06]"
                       >
                         {activeFileType.label}
                       </motion.span>
@@ -289,25 +289,25 @@ export function HeroSection() {
                 </motion.button>
               </span>
 
-              <span className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-2.5">
+              <span className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-2 sm:mt-2.5 sm:gap-x-2.5 sm:gap-y-2.5">
                 <span className="headline-fade">share it in</span>
                 <span className="inline-flex items-baseline">
                   <button
                     type="button"
                     onClick={focusWorkbench}
-                    className="group inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-elevated/90 py-1 pl-3 pr-4 align-middle text-primary shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_8px_24px_-12px_rgba(0,0,0,.6)] backdrop-blur-md transition-[border-color,transform] duration-150 ease-[var(--ease-out)] hover:border-emerald-500/45 active:scale-[0.97]"
+                    className="group inline-flex items-center gap-1.5 rounded-full border border-hairline-strong bg-elevated/90 py-1 pl-2.5 pr-3 align-middle text-primary shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_8px_24px_-12px_rgba(0,0,0,.6)] backdrop-blur-md transition-[border-color,transform] duration-150 ease-[var(--ease-out)] hover:border-emerald-500/45 active:scale-[0.97] sm:gap-2 sm:pl-3 sm:pr-4"
                   >
-                    <BlinkDropMark className="h-[0.76em] w-[0.76em]" />
-                    <span className="leading-[1.08]">blink</span>
+                    <BlinkDropMark className="h-[0.74em] w-[0.74em] sm:h-[0.76em] sm:w-[0.76em]" />
+                    <span className="leading-[1.06]">blink</span>
                   </button>
-                  <span className="ml-1 text-[#10b981]">.</span>
+                  <span className="ml-0.5 leading-none text-[#10b981] sm:ml-1">.</span>
                 </span>
               </span>
             </motion.h1>
 
             <motion.p
               {...enter(0.12)}
-              className="mb-0 mt-6 max-w-[480px] text-pretty text-[15px] leading-7 text-secondary md:text-[16px]"
+              className="mb-0 mt-4 max-w-[480px] text-pretty text-[13.5px] leading-[1.62] text-secondary sm:mt-6 sm:text-[15.5px] sm:leading-7"
             >
               Send files straight across devices over WebRTC, or seal up to 50 MB in your browser
               with AES-256-GCM behind an expiring short link and offline QR code.
@@ -315,9 +315,13 @@ export function HeroSection() {
 
             <motion.div
               {...enter(0.18)}
-              className="mt-8 flex flex-wrap items-center gap-3"
+              className="mt-5 grid grid-cols-2 gap-2.5 sm:mt-8 sm:flex sm:flex-wrap sm:items-center sm:gap-3"
             >
-              <button type="button" onClick={focusWorkbench} className="btn-primary group h-11 px-5">
+              <button
+                type="button"
+                onClick={focusWorkbench}
+                className="btn-primary group h-10 w-full justify-center whitespace-nowrap px-3 text-[12.5px] sm:h-11 sm:w-auto sm:px-5 sm:text-[13px]"
+              >
                 Drop a file
                 <ArrowRight
                   size={14}
@@ -325,28 +329,31 @@ export function HeroSection() {
                   className="transition-transform duration-150 ease-[var(--ease-out)] group-hover:translate-x-0.5"
                 />
               </button>
-              <Link href="/nearby" className="btn-secondary group h-11 px-5">
-                <Radio size={14} strokeWidth={1.7} className="text-[#10b981]" />
-                Open Nearby P2P
+              <Link
+                href="/nearby"
+                className="btn-secondary group h-10 w-full justify-center whitespace-nowrap px-3 text-[12.5px] sm:h-11 sm:w-auto sm:px-5 sm:text-[13px]"
+              >
+                <Radio size={14} strokeWidth={1.7} className="shrink-0 text-[#10b981]" />
+                <span>Nearby P2P</span>
               </Link>
             </motion.div>
 
             {/* Clean quantitative trust line */}
             <motion.dl
               {...enter(0.24)}
-              className="mb-0 mt-10 grid max-w-[440px] grid-cols-3 gap-4 border-t border-hairline pt-6"
+              className="mb-0 mt-6 grid grid-cols-3 gap-3 border-t border-hairline pt-4 sm:mt-10 sm:max-w-[440px] sm:gap-4 sm:pt-6"
             >
               <div>
-                <dt className="text-[11px] text-muted">Encryption</dt>
-                <dd className="numeric m-0 mt-1 text-[15px] font-semibold text-primary">256-bit</dd>
+                <dt className="text-[10.5px] text-muted sm:text-[11px]">Encryption</dt>
+                <dd className="numeric m-0 mt-0.5 text-[13.5px] font-semibold text-primary sm:mt-1 sm:text-[15px]">256-bit</dd>
               </div>
               <div>
-                <dt className="text-[11px] text-muted">Cloud cap</dt>
-                <dd className="numeric m-0 mt-1 text-[15px] font-semibold text-primary">50 MB</dd>
+                <dt className="text-[10.5px] text-muted sm:text-[11px]">Cloud cap</dt>
+                <dd className="numeric m-0 mt-0.5 text-[13.5px] font-semibold text-primary sm:mt-1 sm:text-[15px]">50 MB</dd>
               </div>
               <div>
-                <dt className="text-[11px] text-muted">Direct P2P</dt>
-                <dd className="numeric m-0 mt-1 text-[15px] font-semibold text-[#10b981]">Unlimited</dd>
+                <dt className="text-[10.5px] text-muted sm:text-[11px]">Direct P2P</dt>
+                <dd className="numeric m-0 mt-0.5 text-[13.5px] font-semibold text-[#10b981] sm:mt-1 sm:text-[15px]">Unlimited</dd>
               </div>
             </motion.dl>
           </div>
@@ -397,12 +404,12 @@ export function HeroSection() {
               }
               className="space-y-2.5"
             >
-              {/* Crisp inline mode switcher aligned left so top-right badge has open space */}
-              <div className="flex justify-center lg:justify-start">
+              {/* Full-width balanced 50/50 tabs on mobile, left-aligned compact pill on desktop */}
+              <div className="flex sm:justify-start">
                 <div
                   role="tablist"
                   aria-label="Hero transfer mode"
-                  className="inline-flex rounded-full border border-hairline bg-surface/90 p-1 backdrop-blur-md"
+                  className="grid w-full grid-cols-2 rounded-full border border-hairline bg-surface/90 p-1 backdrop-blur-md sm:inline-flex sm:w-auto"
                 >
                   {(
                     [
@@ -418,7 +425,7 @@ export function HeroSection() {
                         role="tab"
                         aria-selected={active}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`relative inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11.5px] font-medium transition-colors duration-150 ${
+                        className={`relative inline-flex items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors duration-150 sm:text-[11.5px] ${
                           active ? "text-primary" : "text-muted hover:text-secondary"
                         }`}
                       >
