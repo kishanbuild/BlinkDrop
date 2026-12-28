@@ -489,22 +489,47 @@ export function useNearby() {
           const text = String(message.text || "");
           const senderName =
             peersRef.current.find((peer) => peer.id === peerId)?.name || "Nearby peer";
+          const byteSize = new TextEncoder().encode(text).byteLength;
           setReceived((items) => [
             {
               id: generateShortId(10),
               name: "Text snippet",
-              size: new TextEncoder().encode(text).byteLength,
+              size: byteSize,
               type: "text/plain",
               text,
               from: senderName,
             },
             ...items,
           ]);
+          upsertTransfer({
+            id: String(message.requestId || generateShortId(10)),
+            name: "Clipboard / text snippet",
+            size: byteSize,
+            kind: "p2p-receive",
+            status: "complete",
+            progress: 1,
+            createdAt: Date.now(),
+            detail: `From ${senderName} · ${formatBytes(byteSize)}`,
+          });
+          toast({
+            title: `Text received from ${senderName}`,
+            description: text.length > 80 ? `${text.slice(0, 80)}…` : text,
+            tone: "success",
+            persistent: true,
+            actions: [
+              {
+                label: "Copy",
+                onClick: () => {
+                  void navigator.clipboard.writeText(text).catch(() => undefined);
+                },
+              },
+            ],
+          });
         }
 
         if (message.type === "done") {
           const state = receiveStates.current.get(peerId);
-          if (state) {
+          if (state && (state.total > 0 || state.received > 0)) {
             upsertTransfer({
               id: state.requestId,
               name: "Nearby received batch",
@@ -515,13 +540,15 @@ export function useNearby() {
               createdAt: Date.now(),
               detail: `${formatBytes(state.received)} · original quality preserved`,
             });
+            setPeerProgress((value) => ({ ...value, [peerId]: 1 }));
+            toast({
+              title: "Nearby delivery complete",
+              description: `${formatBytes(state.received)} · Original quality preserved`,
+              tone: "success",
+            });
+          } else {
+            setPeerProgress((value) => ({ ...value, [peerId]: 1 }));
           }
-          setPeerProgress((value) => ({ ...value, [peerId]: 1 }));
-          toast({
-            title: "Nearby delivery complete",
-            description: `${formatBytes(state?.received || 0)} · Original quality preserved`,
-            tone: "success",
-          });
         }
       };
     },
@@ -666,19 +693,25 @@ export function useNearby() {
       if (text) channel.send(JSON.stringify({ type: "text", requestId: pending.requestId, text }));
       channel.send(JSON.stringify({ type: "done", requestId: pending.requestId }));
       const elapsed = (performance.now() - started) / 1000;
+      const isTextOnly = files.length === 0 && Boolean(text);
+      const textBytes = text ? new TextEncoder().encode(text).byteLength : 0;
+      const summarySize = total || textBytes;
+      const detail = isTextOnly
+        ? `Text snippet · ${formatBytes(textBytes)} in ${formatDuration(elapsed)}`
+        : `${formatBytes(total)} in ${formatDuration(elapsed)} · Original quality preserved`;
       upsertTransfer({
         id: pending.requestId,
         name: files[0]?.name || "Text snippet",
-        size: total || new TextEncoder().encode(text || "").byteLength,
+        size: summarySize,
         kind: "p2p-send",
         status: "complete",
         progress: 1,
         createdAt: started,
-        detail: `${formatBytes(total)} in ${formatDuration(elapsed)} · Original quality preserved`,
+        detail,
       });
       toast({
-        title: "Delivered nearby",
-        description: `${formatBytes(total)} in ${formatDuration(elapsed)} · Original quality preserved`,
+        title: isTextOnly ? "Text delivered nearby" : "Delivered nearby",
+        description: detail,
         tone: "success",
       });
       setPeerProgress((value) => ({ ...value, [pending.to]: 1 }));

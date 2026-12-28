@@ -96,8 +96,24 @@ export async function sha256Hex(value: string): Promise<string> {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
+function normalizeIpForRoom(ip: string): string {
+  const cleaned = ip.trim().toLowerCase().replace(/^::ffff:/, "").split("%")[0] || "unknown";
+  if (!cleaned.includes(":")) return cleaned;
+  // Expand compressed IPv6 notation so devices sharing a /64 Wi-Fi subnet derive the same room.
+  const parts = cleaned.split("::");
+  if (parts.length > 2) return cleaned;
+  const head = parts[0] ? parts[0].split(":").filter(Boolean) : [];
+  const tail = parts.length === 2 && parts[1] ? parts[1].split(":").filter(Boolean) : [];
+  const missing = 8 - (head.length + tail.length);
+  const full = parts.length === 2 && missing >= 0
+    ? [...head, ...Array<string>(missing).fill("0"), ...tail]
+    : head;
+  if (full.length !== 8) return cleaned;
+  return `${full.slice(0, 4).map((group) => group.padStart(4, "0")).join(":")}::/64`;
+}
+
 export async function deriveNetworkRoom(ip: string, secret: string): Promise<string> {
-  const normalized = ip.trim().toLowerCase().replace(/^::ffff:/, "").split("%")[0] || "unknown";
+  const normalized = normalizeIpForRoom(ip);
   const digest = await sha256Hex(`${secret}:${normalized}:blinkdrop-network-v1`);
   return `lan_${digest.slice(0, 24)}`;
 }

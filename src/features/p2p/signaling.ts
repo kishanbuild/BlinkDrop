@@ -100,11 +100,20 @@ export async function createSignalingAdapter(
       return {
         mode: "supabase",
         send: (to, signal) => {
-          void channel.send({
-            type: "broadcast",
-            event: "signal",
-            payload: { to, from: currentSelf.id, signal },
-          });
+          void channel
+            .send({
+              type: "broadcast",
+              event: "signal",
+              payload: { to, from: currentSelf.id, signal },
+            })
+            .then((result) => {
+              if (result !== "ok") {
+                onStatus?.(
+                  "error",
+                  "Could not deliver signaling message to the peer. Check your connection and retry.",
+                );
+              }
+            });
         },
         updateSelf: (peer) => {
           currentSelf = peer;

@@ -443,6 +443,10 @@ export function NearbyCanvas() {
         setText={setText}
         peers={nearby.peers}
         onSend={sendText}
+        onOpenPair={() => {
+          setTextOpen(false);
+          setPairOpen(true);
+        }}
       />
     </div>
   );
@@ -455,6 +459,7 @@ function TextModal({
   setText,
   peers,
   onSend,
+  onOpenPair,
 }: {
   open: boolean;
   onClose: () => void;
@@ -462,14 +467,10 @@ function TextModal({
   setText: (text: string) => void;
   peers: { id: string; name: string }[];
   onSend: (id: string) => void;
+  onOpenPair: () => void;
 }) {
-  const [target, setTarget] = useState("");
-
-  useEffect(() => {
-    if (!peers[0] || target) return;
-    const timer = window.setTimeout(() => setTarget(peers[0]?.id || ""), 0);
-    return () => window.clearTimeout(timer);
-  }, [peers, target]);
+  const [selectedId, setSelectedId] = useState("");
+  const target = peers.some((peer) => peer.id === selectedId) ? selectedId : (peers[0]?.id ?? "");
 
   return (
     <AnimatePresence>
@@ -489,8 +490,9 @@ function TextModal({
             {peers.map((peer) => (
               <button
                 key={peer.id}
-                onClick={() => setTarget(peer.id)}
-                className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left ${
+                type="button"
+                onClick={() => setSelectedId(peer.id)}
+                className={`flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
                   target === peer.id ? "border-hairline-strong bg-hover" : "border-hairline"
                 }`}
               >
@@ -500,12 +502,23 @@ function TextModal({
               </button>
             ))}
             {!peers.length && (
-              <p className="rounded-lg border border-dashed border-hairline p-4 text-center text-[10px] text-muted">
-                No peers discovered yet. Pair another device first.
-              </p>
+              <div className="rounded-lg border border-dashed border-hairline p-4 text-center">
+                <p className="m-0 text-[10.5px] text-muted">
+                  No peers discovered yet. Pair another device first.
+                </p>
+                <button
+                  type="button"
+                  onClick={onOpenPair}
+                  className="btn-secondary mt-3 min-h-8 px-3 text-[11px]"
+                >
+                  <QrCode size={13} />
+                  Pair with 6-Digit Code / QR
+                </button>
+              </div>
             )}
           </div>
           <button
+            type="button"
             disabled={!target || !text.trim()}
             onClick={() => onSend(target)}
             className="btn-primary mt-4 w-full"

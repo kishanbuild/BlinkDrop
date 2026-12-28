@@ -71,8 +71,17 @@ test("pickup codes are six digits and revoke hashes are deterministic SHA-256", 
   assert.equal(await sha256Hex("blinkdrop"), await sha256Hex("blinkdrop"));
   assert.equal((await sha256Hex("blinkdrop")).length, 64); assert.notEqual(await sha256Hex("one"), await sha256Hex("two"));
 });
-test("network room derivation normalizes IP and never exposes it", async () => {
-  const secret = "test-secret"; const room = await deriveNetworkRoom("::FFFF:192.168.1.8", secret);
-  assert.equal(room, await deriveNetworkRoom("192.168.1.8", secret)); assert.match(room, /^lan_[a-f0-9]{24}$/); assert.equal(room.includes("192.168"), false);
+test("network room derivation normalizes IPv4 and IPv6 /64 subnets without exposing IPs", async () => {
+  const secret = "test-secret";
+  const room = await deriveNetworkRoom("::FFFF:192.168.1.8", secret);
+  assert.equal(room, await deriveNetworkRoom("192.168.1.8", secret));
+  assert.match(room, /^lan_[a-f0-9]{24}$/);
+  assert.equal(room.includes("192.168"), false);
   assert.notEqual(room, await deriveNetworkRoom("192.168.1.9", secret));
+  // Devices sharing an IPv6 /64 home Wi-Fi prefix with different privacy host suffixes match.
+  const v6a = await deriveNetworkRoom("2401:4900:1c2a:8f10:12ab:34cd:56ef:7890", secret);
+  const v6b = await deriveNetworkRoom("2401:4900:1c2a:8f10::42", secret);
+  const v6Other = await deriveNetworkRoom("2401:4900:1c2a:8f11::42", secret);
+  assert.equal(v6a, v6b);
+  assert.notEqual(v6a, v6Other);
 });
