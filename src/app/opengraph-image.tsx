@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { SITE_HOST } from "@/lib/site";
 
 export const alt = "BlinkDrop — Share directly or drop encrypted";
 export const size = { width: 1200, height: 630 };
@@ -68,7 +69,7 @@ export default function OpenGraphImage() {
             fontSize: 17,
           }}
         >
-          <span>blinkdrop.vercel.app</span>
+          <span>{SITE_HOST}</span>
           <span>BLKD v1 · WebRTC DTLS</span>
         </div>
       </div>

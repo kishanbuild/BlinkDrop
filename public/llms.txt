@@ -2,33 +2,35 @@
 
 > Cross-platform P2P file sharing and zero-signup encrypted file, code, and Markdown drops. Nearby uses genuine WebRTC DataChannels; Global Link seals up to 50 MB locally with AES-256-GCM BLKD v1 envelopes. No account is required.
 
+Canonical URL: https://blinkdrop.kishanbuild.com/
+
 ## Core surfaces
-- [Global Files](https://blinkdrop.app/): Files/folders, lossless ZIP, 1h/24h/7d/30d expiry, burn, revoke, offline QR.
-- [Nearby P2P](https://blinkdrop.app/nearby): iPhone/Android/Windows/macOS/Linux, room discovery, six-digit QR pairing, real ICE telemetry.
-- [Code Studio](https://blinkdrop.app/code-snippets): CodeMirror 6, twelve lazy languages, encrypted snippets.
-- [Markdown](https://blinkdrop.app/txt-share): Safe GFM Write/Split/Preview and local drafts.
-- [Decrypt](https://blinkdrop.app/open): #k=, passphrase, local offline .blinkdrop, media and ZIP explorer.
-- [Security](https://blinkdrop.app/security): Byte map, trust matrix, transport and application defenses.
-- [Complete reference](https://blinkdrop.app/llms-full.txt): APIs, envelope, signaling, PWA, migration and honest limits.
+- [Global Files](https://blinkdrop.kishanbuild.com/): Files/folders, lossless ZIP, 1h/24h/7d/30d expiry, burn, revoke, offline QR.
+- [Nearby P2P](https://blinkdrop.kishanbuild.com/nearby): iPhone/Android/Windows/macOS/Linux, room discovery, six-digit QR pairing, real ICE telemetry.
+- [Code Studio](https://blinkdrop.kishanbuild.com/code-snippets): CodeMirror 6, twelve lazy languages, encrypted snippets.
+- [Markdown](https://blinkdrop.kishanbuild.com/txt-share): Safe GFM Write/Split/Preview and local drafts.
+- [Decrypt](https://blinkdrop.kishanbuild.com/open): #k=, passphrase, local offline .blinkdrop, media and ZIP explorer.
+- [Security](https://blinkdrop.kishanbuild.com/security): Byte map, trust matrix, transport and application defenses.
+- [Complete reference](https://blinkdrop.kishanbuild.com/llms-full.txt): APIs, envelope, signaling, PWA, migration and honest limits.
 
 ## Device transfer guides
-- [iPhone to Windows](https://blinkdrop.app/transfer/iphone-to-windows)
-- [Android to Mac](https://blinkdrop.app/transfer/android-to-mac)
-- [PC to mobile](https://blinkdrop.app/transfer/pc-to-mobile)
-- [Videos without compression](https://blinkdrop.app/transfer/send-videos-without-compression)
+- [iPhone to Windows](https://blinkdrop.kishanbuild.com/transfer/iphone-to-windows)
+- [Android to Mac](https://blinkdrop.kishanbuild.com/transfer/android-to-mac)
+- [PC to mobile](https://blinkdrop.kishanbuild.com/transfer/pc-to-mobile)
+- [Videos without compression](https://blinkdrop.kishanbuild.com/transfer/send-videos-without-compression)
 
 ## Alternatives and comparisons
-- [PairDrop](https://blinkdrop.app/alternatives/pairdrop)
-- [AirDrop for Windows](https://blinkdrop.app/alternatives/airdrop-for-windows)
-- [Snapdrop](https://blinkdrop.app/alternatives/snapdrop)
-- [Private pastebin](https://blinkdrop.app/alternatives/private-pastebin)
-- [Encrypted transfer](https://blinkdrop.app/alternatives/wetransfer-encrypted)
-- [Private GitHub Gist](https://blinkdrop.app/alternatives/github-gist-private)
+- [PairDrop](https://blinkdrop.kishanbuild.com/alternatives/pairdrop)
+- [AirDrop for Windows](https://blinkdrop.kishanbuild.com/alternatives/airdrop-for-windows)
+- [Snapdrop](https://blinkdrop.kishanbuild.com/alternatives/snapdrop)
+- [Private pastebin](https://blinkdrop.kishanbuild.com/alternatives/private-pastebin)
+- [Encrypted transfer](https://blinkdrop.kishanbuild.com/alternatives/wetransfer-encrypted)
+- [Private GitHub Gist](https://blinkdrop.kishanbuild.com/alternatives/github-gist-private)
 
 ## Use cases
-- [Share env and secrets](https://blinkdrop.app/use-cases/share-env-and-secrets)
-- [Encrypted ZIP transfer](https://blinkdrop.app/use-cases/encrypted-zip-file-transfer)
-- [QR code file sharing](https://blinkdrop.app/use-cases/qr-code-file-sharing)
+- [Share env and secrets](https://blinkdrop.kishanbuild.com/use-cases/share-env-and-secrets)
+- [Encrypted ZIP transfer](https://blinkdrop.kishanbuild.com/use-cases/encrypted-zip-file-transfer)
+- [QR code file sharing](https://blinkdrop.kishanbuild.com/use-cases/qr-code-file-sharing)
 
 ## Critical distinction
 A #k= URL key is in the fragment and is not sent in HTTP requests. Passkey and invite-only drops are server gated, not falsely described as zero knowledge. Nearby peers, speeds, route labels, and transfer completion are derived from real WebRTC events and stats; they are never simulated.

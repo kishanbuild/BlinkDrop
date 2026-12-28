@@ -3,6 +3,15 @@ import { HeroSection } from "@/components/HeroSection";
 import { MarketingContent } from "@/components/MarketingContent";
 import { homeFaqs } from "@/data/faqs";
 import { howToSteps } from "@/data/how-to";
+import {
+  AUTHOR_NAME,
+  GITHUB_PROFILE_URL,
+  GITHUB_REPO_URL,
+  SITE_NAME,
+  SITE_URL,
+  X_PROFILE_URL,
+  absoluteUrl,
+} from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "BlinkDrop — Share Directly or Drop Encrypted",
@@ -11,18 +20,23 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-const site = process.env.NEXT_PUBLIC_SITE_URL || "https://blinkdrop.app";
-
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "SoftwareApplication",
-      "@id": `${site}/#software`,
-      name: "BlinkDrop",
+      "@id": `${SITE_URL}/#software`,
+      name: SITE_NAME,
+      url: SITE_URL,
       applicationCategory: "UtilitiesApplication",
       operatingSystem: "Web, iOS, Android, Windows, macOS, Linux",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+      author: {
+        "@type": "Person",
+        name: AUTHOR_NAME,
+        url: GITHUB_PROFILE_URL,
+        sameAs: [GITHUB_PROFILE_URL, X_PROFILE_URL],
+      },
       description:
         "Cross-platform peer-to-peer file sharing and zero-signup AES-256-GCM encrypted drops.",
       featureList: [
@@ -34,8 +48,21 @@ const jsonLd = {
       ],
       speakable: { "@type": "SpeakableSpecification", cssSelector: ["h1", "section > div > p"] },
     },
-    { "@type": "WebSite", "@id": `${site}/#website`, name: "BlinkDrop", url: site, inLanguage: "en" },
-    { "@type": "Organization", "@id": `${site}/#organization`, name: "BlinkDrop", url: site, logo: `${site}/icon` },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      inLanguage: "en",
+    },
+    {
+      "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
+      name: SITE_NAME,
+      url: SITE_URL,
+      logo: absoluteUrl("/icon"),
+      sameAs: [GITHUB_REPO_URL, GITHUB_PROFILE_URL, X_PROFILE_URL],
+    },
     {
       "@type": "HowTo",
       name: "Share and verify a file with BlinkDrop",
@@ -62,7 +89,10 @@ export default function HomePage() {
     <main>
       <HeroSection />
       <MarketingContent />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
     </main>
   );
 }

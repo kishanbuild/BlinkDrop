@@ -1,5 +1,7 @@
 # BlinkDrop complete technical reference
 
+Canonical URL: https://blinkdrop.kishanbuild.com/
+
 BlinkDrop unifies Nearby peer-to-peer transfer and Global Link asynchronous encrypted drops in an installable Next.js App Router PWA. It supports files, directories, images, videos, GIFs, code and Markdown without creator sign-up.
 
 ## Nearby WebRTC data plane

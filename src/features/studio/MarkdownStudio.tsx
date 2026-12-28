@@ -9,7 +9,7 @@ import { SharePopover } from "./SharePopover";
 import { motion } from "motion/react";
 import { SPRING_SNAPPY } from "@/lib/motion";
 
-const starter = `# Launch handoff\n\nA private Markdown drop with **GFM tables**, task lists, and fenced code.\n\n## Checklist\n\n- [x] Seal locally with AES-256-GCM\n- [x] Keep the key in the URL fragment\n- [ ] Revoke after the handoff\n\n| Surface | Data path |\n| --- | --- |\n| Nearby | Direct WebRTC DataChannel |\n| Global Link | Encrypted BLKD object |\n\n\`\`\`sh\n# The key after #k= is never sent in HTTP requests\ncurl 'https://blinkdrop.app/aB3xY9z'\n\`\`\`\n`;
+const starter = `# Launch handoff\n\nA private Markdown drop with **GFM tables**, task lists, and fenced code.\n\n## Checklist\n\n- [x] Seal locally with AES-256-GCM\n- [x] Keep the key in the URL fragment\n- [ ] Revoke after the handoff\n\n| Surface | Data path |\n| --- | --- |\n| Nearby | Direct WebRTC DataChannel |\n| Global Link | Encrypted BLKD object |\n\n\`\`\`sh\n# The key after #k= is never sent in HTTP requests\ncurl 'https://blinkdrop.kishanbuild.com/aB3xY9z'\n\`\`\`\n`;
 type Mode = "write" | "split" | "preview";
 export function MarkdownStudio() {
   const [value, setValue] = useState(starter); const [filename, setFilename] = useState("launch-handoff.md"); const [mode, setMode] = useState<Mode>("split"); const [ready, setReady] = useState(false);
