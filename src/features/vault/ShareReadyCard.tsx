@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Link2, Plus, Share2, ShieldCheck } from "lucide-react";
-import { CheckDraw, CopyButton } from "@/components/ui/Controls";
+import { Check, Copy, Download, Plus, Share2 } from "lucide-react";
+import { CheckDraw } from "@/components/ui/Controls";
 import { QrFrame } from "@/components/visuals/QrFrame";
 import { useCipherText } from "@/hooks/useCipherText";
 import { SPRING_SMOOTH } from "@/lib/motion";
@@ -19,6 +19,7 @@ export function ShareReadyCard({
   onReset: () => void;
 }) {
   const [remaining, setRemaining] = useState("");
+  const [copied, setCopied] = useState(false);
   const cipherId = useCipherText(result.id);
   const reducedMotion = useReducedMotion();
 
@@ -45,91 +46,140 @@ export function ShareReadyCard({
     return () => window.clearInterval(timer);
   }, [result.expiresAt]);
 
+  const displayUrl = result.shortUrl.replace(/^https?:\/\//, "");
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(result.shortUrl);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      // Clipboard blocked
+    }
+  };
+
+  const handleDownloadQr = async () => {
+    const QRCode = await import("qrcode");
+    const data = await QRCode.toDataURL(result.shortUrl, {
+      errorCorrectionLevel: "Q",
+      margin: 2,
+      width: 1024,
+      color: { dark: "#09090B", light: "#FFFFFF" },
+    });
+    const anchor = document.createElement("a");
+    anchor.href = data;
+    anchor.download = `blinkdrop-${result.id}.png`;
+    anchor.click();
+  };
+
+  const securityLabel =
+    result.accessMode === "e2ee_fragment"
+      ? "AES-256-GCM · #k= local"
+      : result.accessMode === "e2ee_passphrase"
+        ? "AES-256-GCM · passphrase"
+        : result.accessMode.replace("_", " ");
+
   return (
     <motion.div
       key="share"
       initial={
         reducedMotion
           ? { opacity: 0 }
-          : { opacity: 0, scale: 0.98, clipPath: "inset(4% round 12px)" }
+          : { opacity: 0, scale: 0.985, y: 6 }
       }
-      animate={{ opacity: 1, scale: 1, clipPath: "inset(0% round 12px)" }}
+      animate={{ opacity: 1, scale: 1, y: 0 }}
       transition={reducedMotion ? { duration: 0.14 } : SPRING_SMOOTH}
-      className="grid gap-3 rounded-xl border border-hairline bg-canvas p-4 sm:grid-cols-[196px_1fr] sm:p-5"
+      className="flex flex-col gap-5 rounded-xl border border-hairline bg-canvas p-5"
     >
-      <div className="grid place-items-center rounded-xl border border-hairline bg-surface p-4">
-        <QrFrame value={result.shortUrl} size={156} />
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <CheckDraw size={24} />
+          <h2 className="m-0 text-[15px] font-semibold tracking-[-.025em] text-primary">
+            Ready to share
+          </h2>
+        </div>
+        <span className="numeric rounded-full border border-hairline bg-surface px-2.5 py-0.5 text-[10.5px] text-secondary">
+          {remaining || ttl}
+        </span>
       </div>
-      <div className="flex min-w-0 flex-col justify-center rounded-xl border border-hairline bg-surface p-4 sm:p-5">
-        <div className="flex items-center gap-3">
-          <CheckDraw size={30} />
-          <div>
-            <p className="m-0 text-[11px] font-medium" style={{ color: "var(--success)" }}>
-              Sealed &amp; ready
-            </p>
-            <h2 className="m-0 mt-0.5 text-lg font-medium tracking-[-.03em]">
-              Your drop is ready to share.
-            </h2>
-          </div>
-        </div>
-        <div className="mt-4 flex items-center gap-2 rounded-lg border border-hairline bg-canvas p-1.5 pl-3">
-          <Link2 size={14} className="shrink-0 text-muted" />
-          <input
-            readOnly
-            value={result.shortUrl}
-            onFocus={(event) => event.target.select()}
-            className="numeric min-w-0 flex-1 bg-transparent text-[10.5px] text-secondary outline-none"
-            aria-label="Share link"
-          />
-          <CopyButton value={result.shortUrl} className="min-h-8 shrink-0 px-3 text-[11px]" />
-        </div>
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          <span className="pill text-[10px]" style={{ color: "var(--success)" }}>
-            <ShieldCheck size={11} />
-            {result.accessMode === "e2ee_fragment"
-              ? "AES-256-GCM · #k="
-              : result.accessMode === "e2ee_passphrase"
-                ? "AES-256-GCM · passphrase"
-                : result.accessMode.replace("_", " ")}
-          </span>
-          <span className="pill numeric text-[10px]" style={{ color: "var(--warning)" }}>
-            Expires in {remaining || ttl}
-          </span>
-          {result.pickupCode && (
-            <span className="pill numeric text-[10px]">
-              Pickup {result.pickupCode.slice(0, 3)} {result.pickupCode.slice(3)}
-            </span>
+
+      <div className="flex flex-col items-center gap-2.5 py-1">
+        <QrFrame value={result.shortUrl} size={136} showDownload={false} />
+        <button
+          type="button"
+          onClick={() => void handleDownloadQr()}
+          className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] text-muted transition-colors duration-150 hover:text-primary"
+        >
+          <Download size={12} strokeWidth={1.6} />
+          Save QR PNG
+        </button>
+      </div>
+
+      <div className="flex items-center gap-2 rounded-xl border border-hairline-strong/80 bg-surface p-1.5 pl-3.5">
+        <input
+          readOnly
+          value={displayUrl}
+          onFocus={(event) => event.target.select()}
+          className="numeric min-w-0 flex-1 bg-transparent text-[11.5px] text-primary outline-none"
+          aria-label="Share link"
+        />
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-hairline-strong bg-elevated px-3 text-[11.5px] font-medium text-primary transition-[opacity,transform] duration-150 hover:opacity-90 active:scale-[0.97]"
+        >
+          {copied ? (
+            <Check size={12.5} strokeWidth={2} style={{ color: "var(--success)" }} />
+          ) : (
+            <Copy size={12.5} strokeWidth={1.7} />
           )}
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="btn-primary min-h-9 text-[12px]"
-            onClick={() => {
-              if (navigator.share) {
-                void navigator.share({
-                  title: "BlinkDrop encrypted drop",
-                  url: result.shortUrl,
-                });
-              } else {
-                void navigator.clipboard.writeText(result.shortUrl).catch(() => undefined);
-              }
-            }}
-          >
-            <Share2 size={13} />
-            Share
-          </button>
-          <button type="button" className="btn-secondary min-h-9 text-[12px]" onClick={onReset}>
-            <Plus size={13} />
-            New drop
-          </button>
-        </div>
-        <div className="mt-4 flex items-center justify-between border-t border-hairline pt-2.5 text-[9.5px] text-muted">
-          <span>
-            Object <span className="numeric text-secondary">{cipherId}.blinkdrop</span>
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+
+      {result.pickupCode && (
+        <div className="flex items-center justify-between rounded-xl border border-hairline bg-surface px-3.5 py-2 text-[11px]">
+          <span className="text-muted">Pickup code</span>
+          <span className="numeric font-semibold tracking-[.14em] text-primary">
+            {result.pickupCode.slice(0, 3)} {result.pickupCode.slice(3)}
           </span>
-          <span className="numeric uppercase">{result.storageProvider}</span>
         </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2.5">
+        <button
+          type="button"
+          className="btn-primary h-10 text-[12.5px]"
+          onClick={() => {
+            if (navigator.share) {
+              void navigator.share({
+                title: "BlinkDrop encrypted drop",
+                url: result.shortUrl,
+              });
+            } else {
+              void handleCopy();
+            }
+          }}
+        >
+          <Share2 size={13.5} strokeWidth={1.7} />
+          Share
+        </button>
+        <button
+          type="button"
+          className="btn-secondary h-10 text-[12.5px]"
+          onClick={onReset}
+        >
+          <Plus size={14} strokeWidth={1.7} />
+          New drop
+        </button>
+      </div>
+
+      <div className="flex items-center justify-between border-t border-hairline pt-3 text-[10px] text-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#10b981]" />
+          {securityLabel}
+        </span>
+        <span className="numeric">{cipherId}.blinkdrop</span>
       </div>
     </motion.div>
   );

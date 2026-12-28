@@ -38,9 +38,26 @@ export function DecryptViewer() {
       const url = new URL(target, location.origin); const sameOrigin = url.origin === location.origin; const supabase = url.hostname.endsWith(".supabase.co");
       if (url.protocol !== "https:" && !(url.protocol === "http:" && ["localhost","127.0.0.1"].includes(url.hostname))) throw new Error("Only HTTPS or local development sources are allowed.");
       if (!sameOrigin && !supabase) throw new Error("This viewer accepts same-origin drops and validated Supabase Storage sources.");
+      const isApiContent = sameOrigin && /^\/api\/drops\/[A-Za-z0-9_-]{4,16}\/content$/.test(url.pathname);
+      if (isApiContent) url.searchParams.set("mode", "url");
       const response = await fetch(url, { credentials: sameOrigin ? "include" : "omit", cache: "no-store" });
       if (response.status === 403) { const body = await response.json() as { accessMode?: "passkey" | "invite_only"; error?: string }; if (body.accessMode) { setGated(body.accessMode); setError(body.error || "Verification required."); return; } }
       if (!response.ok) { const body = await response.json().catch(() => ({})) as { error?: string }; throw new Error(body.error || `Drop download failed (${response.status}).`); }
+      const contentType = response.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        const meta = await response.json() as { downloadUrl?: string; name?: string; type?: string };
+        if (!meta.downloadUrl) throw new Error("Server returned no download URL.");
+        const signedUrl = new URL(meta.downloadUrl);
+        if (signedUrl.protocol !== "https:" || (!signedUrl.hostname.endsWith(".supabase.co") && signedUrl.origin !== location.origin)) {
+          throw new Error("Download target failed origin validation.");
+        }
+        // Fetch signed Storage URL without credentials to satisfy cross-origin CORS.
+        const blobResponse = await fetch(signedUrl.toString(), { credentials: "omit", mode: "cors", cache: "no-store" });
+        if (!blobResponse.ok) throw new Error(`Encrypted object download failed (${blobResponse.status}).`);
+        const fallback = meta.name ? { name: meta.name, type: meta.type || "application/octet-stream" } : undefined;
+        finishBytes(new Uint8Array(await blobResponse.arrayBuffer()), fallback);
+        return;
+      }
       const encodedName = response.headers.get("X-Blinkdrop-Name"); const publicType = response.headers.get("X-Blinkdrop-Type");
       const fallback = encodedName ? { name: decodeURIComponent(encodedName), type: publicType || "application/octet-stream" } : undefined;
       finishBytes(new Uint8Array(await response.arrayBuffer()), fallback);
