@@ -1,8 +1,20 @@
 "use client";
+
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { ArrowRight, ArrowUpRight, Check, ChevronDown, KeyRound, Laptop, LockKeyhole, Radio, Smartphone } from "lucide-react";
-import { useRef, useState } from "react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  ChevronDown,
+  KeyRound,
+  Laptop,
+  LockKeyhole,
+  Radio,
+  Smartphone,
+} from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
 import { BlueprintFrame } from "@/components/visuals/BlueprintFrame";
 import { SpotlightCard } from "@/components/visuals/SpotlightCard";
 import {
@@ -11,17 +23,37 @@ import {
   P2pBridgeIllustration,
   SealIllustration,
 } from "@/components/visuals/BentoIllustrations";
-import { TrustRouteExplorer } from "@/components/TrustRouteExplorer";
-import { LiveSealLab } from "@/components/LiveSealLab";
 import { EASE_OUT_EXPO } from "@/lib/motion";
 import { howToSteps } from "@/data/how-to";
 import { homeFaqs } from "@/data/faqs";
+
+const TrustRouteExplorer = dynamic(
+  () => import("@/components/TrustRouteExplorer").then((mod) => mod.TrustRouteExplorer),
+  {
+    loading: () => (
+      <section className="border-t border-hairline px-5 py-24 md:px-8">
+        <div className="mx-auto h-[420px] max-w-6xl animate-pulse rounded-2xl bg-surface/60" />
+      </section>
+    ),
+  },
+);
+
+const LiveSealLab = dynamic(
+  () => import("@/components/LiveSealLab").then((mod) => mod.LiveSealLab),
+  {
+    loading: () => (
+      <section className="border-t border-hairline px-5 py-24 md:px-8">
+        <div className="mx-auto h-[380px] max-w-6xl animate-pulse rounded-2xl bg-surface/60" />
+      </section>
+    ),
+  },
+);
 
 type BentoCell = {
   title: string;
   badge: string;
   copy: string;
-  art: React.ReactNode;
+  art: ReactNode;
   span: string;
   artClass: string;
   accent?: boolean;
@@ -30,7 +62,7 @@ type BentoCell = {
   linkLabel?: string;
 };
 
-const cells: BentoCell[] = [
+const BENTO_CELLS: BentoCell[] = [
   {
     title: "Nearby P2P",
     badge: "DTLS · Direct",
@@ -75,10 +107,22 @@ const cells: BentoCell[] = [
   },
 ];
 
+const COMPARISON_ROWS = [
+  ["Browser P2P files", "Yes", "Yes", "Apple devices", "No", "App required"],
+  ["Windows + Android + iOS", "Yes", "Yes", "Apple only", "Upload / download", "Yes, app"],
+  ["Encrypted async links", "AES-256-GCM", "No async vault", "No", "Server-managed", "Cloud chat"],
+  ["Offline QR generation", "Yes", "Yes", "No", "No", "No"],
+  ["Code + Markdown studio", "Built in", "Text pairing", "No", "No", "Messages only"],
+  ["No sign-up", "Yes", "Yes", "Apple ID ecosystem", "Recipient optional", "Account required"],
+] as const;
+
 export function MarketingContent() {
   const reduced = useReducedMotion();
   const structural = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({ target: structural, offset: ["start end", "end start"] });
+  const { scrollYProgress } = useScroll({
+    target: structural,
+    offset: ["start end", "end start"],
+  });
   const spread = useTransform(scrollYProgress, [0, 0.5, 1], [64, 0, -32]);
   const inverted = useTransform(spread, (value) => -value);
 
@@ -89,11 +133,9 @@ export function MarketingContent() {
       <section className="border-t border-hairline px-5 py-24 md:px-8">
         <div className="mx-auto max-w-6xl">
           <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-            <div>
-              <h2 className="m-0 max-w-xl text-balance text-3xl font-medium tracking-[-.042em] md:text-4xl">
-                Nothing leaves your device by default.
-              </h2>
-            </div>
+            <h2 className="m-0 max-w-xl text-balance text-3xl font-medium tracking-[-.042em] md:text-4xl">
+              Nothing leaves your device by default.
+            </h2>
             <p className="mb-0 max-w-md text-pretty text-[13px] leading-6 text-secondary">
               Choose a live direct channel or an asynchronous encrypted vault. Each step shows what
               your browser does before bytes move.
@@ -107,7 +149,7 @@ export function MarketingContent() {
             variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
             className="grid grid-cols-1 gap-3 md:grid-cols-6 lg:grid-cols-12"
           >
-            {cells.map((cell) => (
+            {BENTO_CELLS.map((cell) => (
               <motion.div
                 key={cell.title}
                 className={cell.span}
@@ -260,8 +302,12 @@ export function MarketingContent() {
                     </span>
                   </div>
                   <div className="mt-6 flex gap-1.5 rounded-lg border border-hairline bg-canvas p-2 font-mono text-[8.5px]">
-                    <span className="rounded border border-hairline bg-surface px-1.5 py-1 text-muted">BLKD</span>
-                    <span className="rounded border border-hairline bg-surface px-1.5 py-1 text-muted">12B IV</span>
+                    <span className="rounded border border-hairline bg-surface px-1.5 py-1 text-muted">
+                      BLKD
+                    </span>
+                    <span className="rounded border border-hairline bg-surface px-1.5 py-1 text-muted">
+                      12B IV
+                    </span>
                     <span className="flex-1 truncate rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-center text-[#34d399]">
                       Ciphertext + 16B Tag
                     </span>
@@ -280,9 +326,9 @@ export function MarketingContent() {
         </div>
       </section>
 
-      <Comparison />
+      <ComparisonTable />
 
-      <section className="border-t border-hairline px-5 py-20 md:px-8">
+      <section className="below-fold border-t border-hairline px-5 py-20 md:px-8">
         <div className="mx-auto max-w-6xl">
           <h2 className="m-0 text-3xl font-medium tracking-[-.042em]">
             From source to verified original.
@@ -302,7 +348,7 @@ export function MarketingContent() {
         </div>
       </section>
 
-      <section className="border-t border-hairline px-5 py-24 md:px-8">
+      <section className="below-fold border-t border-hairline px-5 py-24 md:px-8">
         <div className="mx-auto grid max-w-5xl gap-12 md:grid-cols-[.7fr_1.3fr]">
           <div>
             <h2 className="m-0 text-3xl font-medium tracking-[-.042em]">Before you drop it.</h2>
@@ -314,7 +360,7 @@ export function MarketingContent() {
         </div>
       </section>
 
-      <section className="px-5 pb-8 pt-6 md:px-8">
+      <section className="below-fold px-5 pb-8 pt-6 md:px-8">
         <div className="cta-glow mx-auto max-w-6xl overflow-hidden rounded-3xl border border-hairline px-6 py-16 text-center md:px-12 md:py-20">
           <h2 className="m-0 mx-auto max-w-xl text-balance text-3xl font-semibold tracking-[-.045em] text-primary md:text-5xl">
             Move your next file in a blink.
@@ -324,7 +370,14 @@ export function MarketingContent() {
             any device.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-            <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); }} className="btn-primary group h-11 px-5">
+            <a
+              href="#top"
+              onClick={(event) => {
+                event.preventDefault();
+                window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+              }}
+              className="btn-primary group h-11 px-5"
+            >
               Drop a file
               <ArrowRight
                 size={14}
@@ -342,18 +395,9 @@ export function MarketingContent() {
   );
 }
 
-function Comparison() {
-  const rows = [
-    ["Browser P2P files", "Yes", "Yes", "Apple devices", "No", "App required"],
-    ["Windows + Android + iOS", "Yes", "Yes", "Apple only", "Upload / download", "Yes, app"],
-    ["Encrypted async links", "AES-256-GCM", "No async vault", "No", "Server-managed", "Cloud chat"],
-    ["Offline QR generation", "Yes", "Yes", "No", "No", "No"],
-    ["Code + Markdown studio", "Built in", "Text pairing", "No", "No", "Messages only"],
-    ["No sign-up", "Yes", "Yes", "Apple ID ecosystem", "Recipient optional", "Account required"],
-  ];
-
+function ComparisonTable() {
   return (
-    <section className="border-t border-hairline px-5 py-24 md:px-8">
+    <section className="below-fold border-t border-hairline px-5 py-24 md:px-8">
       <div className="mx-auto max-w-6xl">
         <h2 className="m-0 text-3xl font-medium tracking-[-.042em]">
           Different tools, different trust models.
@@ -375,7 +419,7 @@ function Comparison() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => (
+              {COMPARISON_ROWS.map((row) => (
                 <tr
                   key={row[0]}
                   className="border-b border-hairline transition-colors duration-150 last:border-0 hover:bg-hover/40"
@@ -392,7 +436,11 @@ function Comparison() {
                       }`}
                     >
                       {index === 1 && (
-                        <Check size={12} className="mr-1.5 inline" style={{ color: "var(--success)" }} />
+                        <Check
+                          size={12}
+                          className="mr-1.5 inline"
+                          style={{ color: "var(--success)" }}
+                        />
                       )}
                       {value}
                     </td>
@@ -413,6 +461,7 @@ function Comparison() {
 
 function FaqList() {
   const [open, setOpen] = useState(0);
+
   return (
     <div className="border-t border-hairline">
       {homeFaqs.map(([question, answer], index) => (
