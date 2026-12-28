@@ -68,12 +68,21 @@ export async function getLocalObject(storagePath: string): Promise<Uint8Array> {
   return readFile(path.join(process.cwd(), ".blinkdrop-data", safePath));
 }
 
+export function normalizeSignedStorageUrl(signed: string, base: string): string {
+  const cleanBase = base.replace(/\/+$/, "");
+  if (/^https?:\/\//i.test(signed)) return signed;
+  if (signed.startsWith("/storage/v1/")) return `${cleanBase}${signed}`;
+  if (signed.startsWith("/object/")) return `${cleanBase}/storage/v1${signed}`;
+  return new URL(signed, `${cleanBase}/storage/v1/`).toString();
+}
+
 export async function createSignedObjectUrl(
   storagePath: string,
   expiresIn = 60,
 ): Promise<string> {
   const safePath = assertSafeStoragePath(storagePath);
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!base) throw new Error("Supabase URL is not configured.");
   const response = await fetch(`${base}/storage/v1/object/sign/${bucket()}/${safePath}`, {
     method: "POST",
     headers: { ...supabaseHeaders(), "Content-Type": "application/json" },
@@ -86,7 +95,7 @@ export async function createSignedObjectUrl(
   const data = (await response.json()) as { signedURL?: string; signedUrl?: string };
   const signed = data.signedURL || data.signedUrl;
   if (!signed) throw new Error("Storage returned no signed URL.");
-  return new URL(signed, base).toString();
+  return normalizeSignedStorageUrl(signed, base);
 }
 
 export async function deleteObject(

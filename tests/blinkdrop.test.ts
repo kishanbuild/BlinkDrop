@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createRateLimiter, generateShortId, isPrivateOrReservedHost, isValidShortSlug, sanitizeStorageFilename, validateShareTargetUrl, deriveNetworkRoom, generatePickupCode, sha256Hex, canOpenDrop } from "../src/lib/url-security";
 import { decryptPayload, encryptPayload, inspectEncryptedHeader } from "../src/lib/crypto";
 import { createStoragePath } from "../src/lib/share";
+import { normalizeSignedStorageUrl } from "../src/features/vault/storage";
 
 // The original eight BlinkDrop tests remain intact in behavior.
 test("generateShortId produces URL-safe slugs of requested length", () => {
@@ -84,4 +85,20 @@ test("network room derivation normalizes IPv4 and IPv6 /64 subnets without expos
   const v6Other = await deriveNetworkRoom("2401:4900:1c2a:8f11::42", secret);
   assert.equal(v6a, v6b);
   assert.notEqual(v6a, v6Other);
+});
+
+test("normalizeSignedStorageUrl preserves /storage/v1 prefix for Supabase signed paths", () => {
+  const base = "https://proj.supabase.co";
+  assert.equal(
+    normalizeSignedStorageUrl("/object/sign/files/public/abc.blinkdrop?token=xyz", base),
+    "https://proj.supabase.co/storage/v1/object/sign/files/public/abc.blinkdrop?token=xyz",
+  );
+  assert.equal(
+    normalizeSignedStorageUrl("/storage/v1/object/sign/files/public/abc.blinkdrop?token=xyz", base),
+    "https://proj.supabase.co/storage/v1/object/sign/files/public/abc.blinkdrop?token=xyz",
+  );
+  assert.equal(
+    normalizeSignedStorageUrl("https://proj.supabase.co/storage/v1/object/sign/files/a?token=1", base),
+    "https://proj.supabase.co/storage/v1/object/sign/files/a?token=1",
+  );
 });
