@@ -33,7 +33,15 @@ export async function GET() {
       mode: "postgres",
       storageProvider: provider,
     });
-  } catch {
-    return Response.json({ ok: false, mode: "postgres", storageProvider: provider }, { status: 500 });
+  } catch (error) {
+    const code =
+      error && typeof error === "object" && "code" in error && typeof error.code === "string"
+        ? error.code
+        : undefined;
+    console.error("Health check DB error:", code || (error instanceof Error ? error.message : "unknown"));
+    return Response.json(
+      { ok: false, mode: "postgres", storageProvider: provider, errorCode: code ?? "DB_CONNECT_FAILED" },
+      { status: 500 },
+    );
   }
 }
