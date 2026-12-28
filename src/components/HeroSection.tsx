@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
-import { ArrowDown, ArrowUpRight, Braces, Code2, Radio, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Braces, Code2, Radio, ShieldCheck } from "lucide-react";
 import { useRef, useState, type PointerEvent } from "react";
 import { GlobalWorkbench } from "@/features/vault/GlobalWorkbench";
 import { EASE_OUT_EXPO } from "@/lib/motion";
@@ -43,8 +43,7 @@ export function HeroSection() {
     target: stageRef,
     offset: ["start 92%", "end start"],
   });
-  const scrollScale = useTransform(scrollYProgress, [0, 0.38], [0.985, 1]);
-  const scrollY = useTransform(scrollYProgress, [0, 1], [10, -18]);
+  const scrollY = useTransform(scrollYProgress, [0, 1], [6, -14]);
 
   const rawRotateX = useMotionValue(0);
   const rawRotateY = useMotionValue(0);
@@ -81,96 +80,120 @@ export function HeroSection() {
         };
 
   return (
-    <section className="relative px-4 pb-16 pt-14 md:px-8 md:pb-20 md:pt-20">
-      <div className="mx-auto max-w-[780px] text-center">
-        <motion.h1
-          {...enter(0)}
-          className="m-0 text-balance text-[clamp(2.5rem,5.6vw,4.75rem)] font-medium leading-[1.02] tracking-[-.052em] text-primary"
-        >
-          Share directly or drop encrypted.{" "}
-          <span className="text-secondary">No sign-up required.</span>
-        </motion.h1>
-
-        <motion.p
-          {...enter(0.06)}
-          className="mx-auto mb-0 mt-5 max-w-[600px] text-pretty text-[14px] leading-7 text-secondary md:text-[15.5px]"
-        >
-          Move files device-to-device over WebRTC, or seal up to 50 MB in your browser with
-          AES-256-GCM behind an expiring link and offline QR code.
-        </motion.p>
-
-        <motion.div
-          {...enter(0.12)}
-          className="mt-7 flex flex-wrap items-center justify-center gap-2.5"
-        >
-          <button type="button" onClick={focusWorkbench} className="btn-primary">
-            Drop a file
-            <ArrowDown size={14} strokeWidth={1.75} />
-          </button>
-          <Link href="/nearby" className="btn-secondary">
-            <Radio size={14} strokeWidth={1.6} />
-            Open Nearby P2P
-          </Link>
-        </motion.div>
-      </div>
-
-      <motion.div
-        ref={stageRef}
-        onPointerMove={handlePointerMove}
-        onPointerLeave={handlePointerLeave}
-        initial={reduced ? undefined : { opacity: 0, y: 18, scale: 0.985 }}
-        animate={reduced ? undefined : { opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.65, delay: 0.16, ease: EASE_OUT_EXPO }}
-        className="mx-auto mt-10 max-w-[680px] md:mt-12"
-        style={{ perspective: 1400 }}
-      >
-        <motion.div
-          ref={workbenchAnchorRef}
-          style={
-            reduced
-              ? undefined
-              : {
-                  scale: scrollScale,
-                  y: scrollY,
-                  rotateX: springRotateX,
-                  rotateY: springRotateY,
-                  transformOrigin: "50% 0%",
-                }
-          }
-          className={`rounded-2xl ${pulsing ? "workbench-pulse" : ""}`}
-        >
-          <GlobalWorkbench embedded />
-        </motion.div>
-      </motion.div>
-
-      <motion.nav
-        {...enter(0.24)}
-        aria-label="Other BlinkDrop workspaces"
-        className="mx-auto mt-8 max-w-[960px]"
-      >
-        <div className="grid gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline sm:grid-cols-2 lg:grid-cols-4">
-          {studioLinks.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="group flex items-start justify-between gap-3 bg-surface p-4 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] hover:bg-hover active:scale-[0.99]"
+    <section className="relative px-5 pb-16 pt-12 md:px-8 md:pb-20 md:pt-16 lg:pt-20">
+      <div className="mx-auto max-w-6xl">
+        <div className="grid items-center gap-10 lg:grid-cols-[1.04fr_0.96fr] lg:gap-14">
+          {/* Left column: Copy & primary actions */}
+          <div className="max-w-[560px] text-left">
+            <motion.h1
+              {...enter(0)}
+              className="m-0 text-balance text-[clamp(2.45rem,4.7vw,4.15rem)] font-medium leading-[1.03] tracking-[-.05em] text-primary"
             >
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 text-[12px] font-medium text-primary">
-                  <item.icon size={13} strokeWidth={1.6} className="text-muted transition-colors duration-150 group-hover:text-primary" />
-                  <span>{item.title}</span>
-                </div>
-                <p className="mb-0 mt-1.5 text-[11px] leading-5 text-muted">{item.desc}</p>
-              </div>
-              <ArrowUpRight
-                size={13}
-                className="mt-0.5 shrink-0 text-muted transition-[transform,color] duration-150 ease-[var(--ease-out)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
-              />
-            </Link>
-          ))}
+              Share directly or drop encrypted.{" "}
+              <span className="text-secondary">No sign-up required.</span>
+            </motion.h1>
+
+            <motion.p
+              {...enter(0.06)}
+              className="mb-0 mt-5 max-w-[490px] text-pretty text-[14.5px] leading-7 text-secondary md:text-[15.5px]"
+            >
+              Move files device-to-device over WebRTC, or seal up to 50 MB in your browser with
+              AES-256-GCM behind an expiring link and offline QR code.
+            </motion.p>
+
+            <motion.div
+              {...enter(0.12)}
+              className="mt-7 flex flex-wrap items-center gap-2.5"
+            >
+              <button type="button" onClick={focusWorkbench} className="btn-primary group">
+                Drop a file
+                <ArrowRight
+                  size={14}
+                  strokeWidth={1.75}
+                  className="transition-transform duration-150 ease-[var(--ease-out)] group-hover:translate-x-0.5"
+                />
+              </button>
+              <Link href="/nearby" className="btn-secondary">
+                <Radio size={14} strokeWidth={1.6} />
+                Open Nearby P2P
+              </Link>
+            </motion.div>
+
+            <motion.p
+              {...enter(0.18)}
+              className="mb-0 mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-muted"
+            >
+              <span>No account</span>
+              <span aria-hidden="true" className="text-hairline-strong">·</span>
+              <span>50 MB encrypted vault</span>
+              <span aria-hidden="true" className="text-hairline-strong">·</span>
+              <span>Unlimited P2P</span>
+            </motion.p>
+          </div>
+
+          {/* Right column: Minimal interactive upload workbench */}
+          <motion.div
+            ref={stageRef}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+            initial={reduced ? undefined : { opacity: 0, y: 16, scale: 0.985 }}
+            animate={reduced ? undefined : { opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.62, delay: 0.12, ease: EASE_OUT_EXPO }}
+            className="w-full"
+            style={{ perspective: 1400 }}
+          >
+            <motion.div
+              ref={workbenchAnchorRef}
+              style={
+                reduced
+                  ? undefined
+                  : {
+                      y: scrollY,
+                      rotateX: springRotateX,
+                      rotateY: springRotateY,
+                      transformOrigin: "50% 50%",
+                    }
+              }
+              className={`rounded-2xl ${pulsing ? "workbench-pulse" : ""}`}
+            >
+              <GlobalWorkbench embedded />
+            </motion.div>
+          </motion.div>
         </div>
-      </motion.nav>
+
+        {/* Full-width workspace launch strip */}
+        <motion.nav
+          {...enter(0.24)}
+          aria-label="Other BlinkDrop workspaces"
+          className="mt-12 lg:mt-16"
+        >
+          <div className="grid gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline sm:grid-cols-2 lg:grid-cols-4">
+            {studioLinks.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="group flex items-start justify-between gap-3 bg-surface p-4 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] hover:bg-hover active:scale-[0.99]"
+              >
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 text-[12px] font-medium text-primary">
+                    <item.icon
+                      size={13}
+                      strokeWidth={1.6}
+                      className="text-muted transition-colors duration-150 group-hover:text-primary"
+                    />
+                    <span>{item.title}</span>
+                  </div>
+                  <p className="mb-0 mt-1.5 text-[11px] leading-5 text-muted">{item.desc}</p>
+                </div>
+                <ArrowUpRight
+                  size={13}
+                  className="mt-0.5 shrink-0 text-muted transition-[transform,color] duration-150 ease-[var(--ease-out)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+                />
+              </Link>
+            ))}
+          </div>
+        </motion.nav>
+      </div>
     </section>
   );
 }
-
