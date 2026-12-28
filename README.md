@@ -15,9 +15,13 @@
 [![Web Crypto AES-256-GCM](https://img.shields.io/badge/Encryption-AES--256--GCM-10B981?style=flat-square)](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
-[Live Demo](https://blinkdrop.kishanbuild.com/) · [GitHub](https://github.com/kishanbuild/) · [X (@kishanbuild)](https://x.com/kishanbuild) · [Walkthrough Video](./public/blinkdrop-demo.webm)
+[Live Demo](https://blinkdrop.kishanbuild.com/) · [GitHub](https://github.com/kishanbuild/) · [X (@kishanbuild)](https://x.com/kishanbuild) · [Interactive Walkthrough](./public/blinkdrop-demo.gif)
 
 </div>
+
+<p align="center">
+  <img src="./public/Preview.png" alt="BlinkDrop landing hero and encrypted drop workbench" width="100%" />
+</p>
 
 ---
 
@@ -30,13 +34,25 @@
 
 ---
 
+## Walkthrough
+
+<p align="center">
+  <img src="./public/blinkdrop-demo.gif" alt="BlinkDrop product walkthrough animation" width="100%" />
+</p>
+
+---
+
 ## Core Surfaces
+
+<p align="center">
+  <img src="./public/StudioModes.png" alt="BlinkDrop Nearby P2P, Code Studio, Markdown Studio, and Feature Bento" width="100%" />
+</p>
 
 | Surface | Capabilities | Key Modules |
 | --- | --- | --- |
 | **Nearby P2P (`/nearby`)** | LAN & cross-network WebRTC DataChannel radar, 6-digit code / QR pairing, optional camera QR scan, trusted-device policy, direct text/clipboard send | [`NearbyCanvas`](./src/features/p2p/NearbyCanvas.tsx), [`useNearby`](./src/features/p2p/useNearby.ts), [`signaling.ts`](./src/features/p2p/signaling.ts) |
 | **Global Link (`/`)** | Recursive file & folder staging, thumbnails, clipboard paste, JSZip bundling, real XHR upload telemetry, BLKD v1 sealing, pickup codes & local QR | [`GlobalWorkbench`](./src/features/vault/GlobalWorkbench.tsx), [`uploader.ts`](./src/features/vault/uploader.ts) |
-| **Code Studio (`/code-snippets`)** | CodeMirror 6 workspace with 12 dynamically loaded grammars, custom zinc theme, wrap/counts/drafts, and one-click encrypted share links | [`CodeStudio`](./src/features/studio/CodeStudio.tsx), [`codemirror-theme.ts`](./src/lib/codemirror-theme.ts) |
+| **Code Studio (`/code-snippets`)** | CodeMirror 6 workspace with 12 dynamically loaded grammars, adaptive zinc/emerald theme, wrap/counts/drafts, and one-click encrypted share links | [`CodeStudio`](./src/features/studio/CodeStudio.tsx), [`codemirror-theme.ts`](./src/lib/codemirror-theme.ts) |
 | **Markdown Studio (`/txt-share`)** | Safe GFM Markdown Write / Split / Preview editor with word counts, reading time, local drafts, and encrypted drop export | [`MarkdownStudio`](./src/features/studio/MarkdownStudio.tsx) |
 | **Decrypt Viewer (`/open`)** | Zero-knowledge `#k=` fragment & passphrase decryption, offline `.blinkdrop` file opening, passkey/invite gates, inline previews, ZIP extraction | [`DecryptViewer`](./src/features/vault/DecryptViewer.tsx) |
 | **Security & Guides** | Cryptographic trust boundary matrix (`/security`), 13 static SSG device/alternative/use-case guides with live workbenches, `llms.txt` & `llms-full.txt` | [`SeoGuide`](./src/components/SeoGuide.tsx), [`seo-pages.ts`](./src/data/seo-pages.ts) |
@@ -45,6 +61,10 @@
 ---
 
 ## Encryption Envelope (`BLKD v1`)
+
+<p align="center">
+  <img src="./public/architecture.png" alt="BlinkDrop BLKD v1 34-byte header and access mode trust matrix" width="100%" />
+</p>
 
 When client-side encryption is enabled (`src/lib/crypto.ts`), filenames, MIME types, and payload bytes are sealed in a single authenticated binary envelope before upload:
 
@@ -66,7 +86,8 @@ When client-side encryption is enabled (`src/lib/crypto.ts`), filenames, MIME ty
 ### Prerequisites
 
 - **Node.js** `20+` and `npm`
-- Optional: **Supabase** project (Storage + Realtime) & **PostgreSQL** (`DATABASE_URL`)
+- **Zero-config local mode**: Runs end-to-end out of the box without PostgreSQL or Supabase (uses `.blinkdrop-data/` for drops/objects and `BroadcastChannel` for same-browser Nearby dev signaling)
+- **Production mode (optional)**: **Supabase** (Storage + Realtime) & **PostgreSQL** (`DATABASE_URL`)
 
 ### Commands
 
