@@ -10,11 +10,34 @@ import {
   useSpring,
   useTransform,
 } from "motion/react";
-import { ArrowRight, KeyRound, Laptop, LockKeyhole, QrCode, Radio, Smartphone } from "lucide-react";
-import { useRef, useState, type PointerEvent } from "react";
+import {
+  ArrowRight,
+  FileCode2,
+  FileImage,
+  FileText,
+  FileVideo2,
+  FolderOpen,
+  KeyRound,
+  Laptop,
+  LockKeyhole,
+  QrCode,
+  Radio,
+  Smartphone,
+} from "lucide-react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { BlinkDropMark } from "@/components/visuals/BlinkDropMark";
 import { GlobalWorkbench } from "@/features/vault/GlobalWorkbench";
 import { WorkspaceBento } from "@/components/WorkspaceBento";
 import { EASE_OUT_EXPO, SPRING_SNAPPY } from "@/lib/motion";
+
+const HERO_FILE_TYPES = [
+  { label: "PDF", icon: FileText, accent: "#fb7185", back: "#4c1d27", front: "#1f1417" },
+  { label: "images", icon: FileImage, accent: "#38bdf8", back: "#0f2c3f", front: "#111b24" },
+  { label: "video", icon: FileVideo2, accent: "#fbbf24", back: "#3c2b0e", front: "#1f1a10" },
+  { label: "doc", icon: FileText, accent: "#60a5fa", back: "#162a47", front: "#111926" },
+  { label: "folder", icon: FolderOpen, accent: "#10b981", back: "#0c3326", front: "#101f19" },
+  { label: "code", icon: FileCode2, accent: "#2dd4bf", back: "#0d3230", front: "#101e1d" },
+] as const;
 
 type HeroTab = "vault" | "nearby";
 
@@ -103,6 +126,19 @@ export function HeroSection() {
   const workbenchAnchorRef = useRef<HTMLDivElement>(null);
   const [pulsing, setPulsing] = useState(false);
   const [activeTab, setActiveTab] = useState<HeroTab>("vault");
+  const [typeIndex, setTypeIndex] = useState(0);
+  const [typePaused, setTypePaused] = useState(false);
+
+  useEffect(() => {
+    if (reduced || typePaused) return;
+    const timer = window.setInterval(() => {
+      setTypeIndex((prev) => (prev + 1) % HERO_FILE_TYPES.length);
+    }, 2200);
+    return () => window.clearInterval(timer);
+  }, [reduced, typePaused]);
+
+  const activeFileType = HERO_FILE_TYPES[typeIndex] ?? HERO_FILE_TYPES[0];
+  const ActiveFileIcon = activeFileType.icon;
 
   const { scrollYProgress } = useScroll({
     target: stageRef,
@@ -200,19 +236,72 @@ export function HeroSection() {
 
             <motion.h1
               {...enter(0.06)}
-              className="m-0 mt-6 text-balance text-[clamp(2.75rem,5.3vw,4.65rem)] font-semibold leading-[1.01] tracking-[-.052em]"
+              className="m-0 mt-6 text-[clamp(2.2rem,4.15vw,3.7rem)] font-semibold leading-[1.22] tracking-[-.044em] text-primary"
             >
-              <span className="headline-fade block">Drop files</span>
-              <span className="block text-primary">
-                in a{" "}
-                <span className="relative inline-block text-[#10b981]">
-                  blink
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 -bottom-1 h-[2px] rounded-full bg-gradient-to-r from-[#10b981] via-[#34d399] to-transparent opacity-70"
-                  />
+              <span className="flex flex-wrap items-center gap-x-2.5 gap-y-2.5">
+                <span className="headline-fade">Drop</span>
+                <motion.button
+                  type="button"
+                  layout
+                  transition={SPRING_SNAPPY}
+                  onMouseEnter={() => setTypePaused(true)}
+                  onMouseLeave={() => setTypePaused(false)}
+                  onClick={() => setTypeIndex((prev) => (prev + 1) % HERO_FILE_TYPES.length)}
+                  aria-label={`File type: ${activeFileType.label}. Click to cycle.`}
+                  className="inline-flex items-center gap-2.5 rounded-full border border-hairline-strong bg-elevated/90 py-1 pl-2.5 pr-4 align-middle text-primary shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_8px_24px_-12px_rgba(0,0,0,.6)] backdrop-blur-md transition-[border-color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-emerald-500/40 active:scale-[0.97]"
+                >
+                  {/* Tilted 2-card thumbnail stack inspired by reference */}
+                  <span className="relative inline-flex h-[0.96em] w-[1.18em] shrink-0 items-center justify-center" aria-hidden="true">
+                    <span
+                      className="absolute left-[1px] top-[2px] h-[0.78em] w-[0.82em] -rotate-[10deg] rounded-[6px] border border-white/15 shadow-sm transition-colors duration-300"
+                      style={{ background: activeFileType.back }}
+                    />
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={activeFileType.label}
+                        initial={reduced ? { opacity: 1 } : { opacity: 0, scale: 0.86, rotate: 0 }}
+                        animate={{ opacity: 1, scale: 1, rotate: 6 }}
+                        exit={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.86, rotate: 12 }}
+                        transition={{ duration: reduced ? 0 : 0.2, ease: EASE_OUT_EXPO }}
+                        className="relative grid h-[0.82em] w-[0.88em] place-items-center rounded-[7px] border border-white/25 shadow-md"
+                        style={{ background: activeFileType.front, color: activeFileType.accent }}
+                      >
+                        <ActiveFileIcon className="h-[0.5em] w-[0.5em]" strokeWidth={2.1} />
+                      </motion.span>
+                    </AnimatePresence>
+                  </span>
+
+                  {/* Rotating file-type word */}
+                  <span className="relative inline-flex overflow-hidden">
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={activeFileType.label}
+                        initial={reduced ? { opacity: 1 } : { opacity: 0, y: "45%", filter: "blur(3px)" }}
+                        animate={{ opacity: 1, y: "0%", filter: "blur(0px)" }}
+                        exit={reduced ? { opacity: 0 } : { opacity: 0, y: "-45%", filter: "blur(3px)" }}
+                        transition={{ duration: reduced ? 0 : 0.22, ease: EASE_OUT_EXPO }}
+                        className="inline-block whitespace-nowrap leading-[1.08]"
+                      >
+                        {activeFileType.label}
+                      </motion.span>
+                    </AnimatePresence>
+                  </span>
+                </motion.button>
+              </span>
+
+              <span className="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-2.5">
+                <span className="headline-fade">share it in</span>
+                <span className="inline-flex items-baseline">
+                  <button
+                    type="button"
+                    onClick={focusWorkbench}
+                    className="group inline-flex items-center gap-2 rounded-full border border-hairline-strong bg-elevated/90 py-1 pl-3 pr-4 align-middle text-primary shadow-[inset_0_1px_0_rgba(255,255,255,.08),0_8px_24px_-12px_rgba(0,0,0,.6)] backdrop-blur-md transition-[border-color,transform] duration-150 ease-[var(--ease-out)] hover:border-emerald-500/45 active:scale-[0.97]"
+                  >
+                    <BlinkDropMark className="h-[0.76em] w-[0.76em]" />
+                    <span className="leading-[1.08]">blink</span>
+                  </button>
+                  <span className="ml-1 text-[#10b981]">.</span>
                 </span>
-                .
               </span>
             </motion.h1>
 
