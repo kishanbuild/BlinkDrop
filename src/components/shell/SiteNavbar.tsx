@@ -98,9 +98,11 @@ export function SiteNavbar({
             className="hidden h-8 items-center gap-2 rounded-lg border border-hairline bg-canvas/70 px-2.5 text-[11.5px] text-muted transition-[border-color,color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-hairline-strong hover:bg-hover hover:text-primary active:scale-[0.97] sm:flex"
             aria-label="Open command palette"
           >
-            <Command size={12.5} strokeWidth={1.6} />
             <span className="hidden text-[11px] lg:inline">Quick jump</span>
-            <kbd>⌘K</kbd>
+            <kbd>
+            <Command size={10.5} strokeWidth={1.6} />
+            K
+            </kbd>
           </button>
 
           <button
