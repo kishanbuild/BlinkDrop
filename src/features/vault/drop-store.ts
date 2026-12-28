@@ -19,6 +19,16 @@ export type DropRecord = typeof shortUrls.$inferSelect;
 export type NewDrop = typeof shortUrls.$inferInsert;
 
 export const hasDatabase = () => Boolean(process.env.DATABASE_URL?.trim());
+const isServerlessReadOnly = () =>
+  process.env.VERCEL === "1" || Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
+
+function assertLocalStoreWritable(): void {
+  if (isServerlessReadOnly()) {
+    throw new Error(
+      "Database is not configured on this deployment. Add DATABASE_URL (Supabase Session pooler URI) in Vercel Environment Variables and redeploy.",
+    );
+  }
+}
 
 type SerializedDrop = Omit<DropRecord, "createdAt" | "expiresAt" | "revokedAt"> & {
   createdAt: string;
@@ -58,6 +68,7 @@ async function readLocalDrops(): Promise<DropRecord[]> {
 }
 
 async function writeLocalDrops(drops: DropRecord[]): Promise<void> {
+  assertLocalStoreWritable();
   const dir = path.dirname(LOCAL_STORE_PATH);
   await mkdir(dir, { recursive: true });
   const tempPath = `${LOCAL_STORE_PATH}.${process.pid}.${Date.now()}.tmp`;

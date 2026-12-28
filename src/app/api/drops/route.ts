@@ -4,8 +4,8 @@ import type { RegistrationResponseJSON } from "@simplewebauthn/browser";
 import { db } from "@/db";
 import { dropPasskeys } from "@/db/schema";
 import { verifyAccessTicket } from "@/features/access/tickets";
-import { createDrop, ACCESS_MODES, type AccessMode } from "@/features/vault/drop-store";
-import { putObject, storageProvider } from "@/features/vault/storage";
+import { createDrop, hasDatabase, ACCESS_MODES, type AccessMode } from "@/features/vault/drop-store";
+import { isServerlessReadOnly, putObject, storageProvider } from "@/features/vault/storage";
 import { createStoragePath, GLOBAL_DROP_LIMIT } from "@/lib/share";
 import { clientIp, jsonError, siteOrigin } from "@/lib/request";
 import { createRateLimiter, generatePickupCode, generateShortId, sha256Hex } from "@/lib/url-security";
@@ -33,6 +33,12 @@ export async function POST(request: NextRequest) {
   const encryptedName = encrypted ? "sealed.blinkdrop" : file.name;
   const storagePath = createStoragePath(encryptedName, encrypted);
   const provider = storageProvider();
+  if (isServerlessReadOnly() && (!hasDatabase() || provider !== "supabase")) {
+    return jsonError(
+      "Cloud storage or database is not configured on this deployment. Add DATABASE_URL, NEXT_PUBLIC_SUPABASE_URL, and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables and redeploy.",
+      503,
+    );
+  }
   let registeredPasskey: { id: string; publicKey: Uint8Array; counter: number; transports?: string[] } | undefined;
   if (accessMode === "passkey") {
     const ticket = request.cookies.get("blinkdrop_webauthn_register")?.value; const expectedChallenge = ticket?.split(".")[0];
@@ -59,7 +65,15 @@ export async function POST(request: NextRequest) {
     const drop = await createDrop({ shortId, originalUrl, expiresAt, maxOpens: burn ? 1 : null, storagePath, storageProvider: provider, deleteTokenHash, pickupCode, accessMode, allowedEmails, wrappedKeyOrPolicy: encrypted ? null : { name: file.name, type: file.type || "application/octet-stream" } });
     if (registeredPasskey) await db.insert(dropPasskeys).values({ dropId: drop.shortId, credentialId: registeredPasskey.id, publicKey: Buffer.from(registeredPasskey.publicKey).toString("base64url"), counter: registeredPasskey.counter, rpId: process.env.WEBAUTHN_RP_ID || request.nextUrl.hostname, transports: registeredPasskey.transports || null });
     return Response.json({ id: drop.shortId, shortUrl: `${origin}/${drop.shortId}`, sourceUrl: `${origin}/api/drops/${drop.shortId}/content`, expiresAt: drop.expiresAt?.toISOString() ?? null, accessMode: drop.accessMode, deleteToken, pickupCode: drop.pickupCode, storageProvider: provider }, { status: 201, headers: { "Cache-Control": "no-store" } });
-  } catch {
-    return jsonError("The object uploaded, but short-link persistence failed. Verify the database migration and retry.", 500);
+  } catch (error) {
+    const message =
+      error instanceof Error && messageIsConfig(error.message)
+        ? error.message
+        : "The object uploaded, but short-link persistence failed. Verify the database migration and retry.";
+    return jsonError(message, messageIsConfig(message) ? 503 : 500);
   }
+}
+
+function messageIsConfig(message: string): boolean {
+  return message.includes("not configured on this deployment");
 }

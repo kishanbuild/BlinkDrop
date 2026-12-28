@@ -3,11 +3,21 @@ import path from "node:path";
 
 const SAFE_STORAGE_KEY = /^public\/[A-Za-z0-9_.-]+$/;
 const bucket = () => process.env.SUPABASE_STORAGE_BUCKET || "files";
+export const isServerlessReadOnly = () =>
+  process.env.VERCEL === "1" || Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
 
 export const storageProvider = () =>
   process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
     ? ("supabase" as const)
     : ("local" as const);
+
+export function assertLocalStorageWritable(): void {
+  if (isServerlessReadOnly()) {
+    throw new Error(
+      "Cloud storage is not configured on this deployment. Set NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in Vercel Environment Variables and redeploy.",
+    );
+  }
+}
 
 export function assertSafeStoragePath(storagePath: string): string {
   if (!SAFE_STORAGE_KEY.test(storagePath) || storagePath.includes("..")) {
@@ -47,6 +57,7 @@ export async function putObject(
     }
     return;
   }
+  assertLocalStorageWritable();
   const target = path.join(process.cwd(), ".blinkdrop-data", safePath);
   await mkdir(path.dirname(target), { recursive: true });
   await writeFile(target, bytes);
