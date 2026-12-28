@@ -109,6 +109,10 @@ export function LiveSealLab() {
       <div className="mx-auto max-w-6xl">
         <div className="mb-10 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
+            <span className="mb-3 flex items-center gap-2 text-[11px] font-medium text-[#10b981]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#10b981]" />
+              Live Web Crypto playground
+            </span>
             <h2 className="m-0 max-w-xl text-balance text-3xl font-medium tracking-[-.042em] md:text-4xl">
               Test real AES-256-GCM right here.
             </h2>
@@ -135,9 +139,9 @@ export function LiveSealLab() {
           </div>
         </div>
 
-        <div className="grid gap-3 lg:grid-cols-[0.95fr_1.05fr]">
+        <div className={`grid gap-3 rounded-2xl border p-2 transition-colors duration-300 lg:grid-cols-[0.95fr_1.05fr] ${status.kind === "verified" ? "border-emerald-500/40 bg-emerald-500/[0.03] shadow-[0_0_48px_-20px_rgba(16,185,129,.35)]" : status.kind === "failed" ? "border-red-500/40 bg-red-500/[0.03]" : "border-hairline bg-surface/60"}`}>
           {/* Plaintext input panel */}
-          <div className="flex flex-col rounded-2xl border border-hairline bg-surface p-5">
+          <div className="flex flex-col rounded-xl border border-hairline bg-surface p-5">
             <div className="flex items-center justify-between gap-3">
               <label htmlFor="lab-filename" className="text-[12px] font-medium text-primary">
                 Plaintext input
@@ -196,7 +200,7 @@ export function LiveSealLab() {
           </div>
 
           {/* Live envelope & verification output */}
-          <div className="flex flex-col justify-between rounded-2xl border border-hairline bg-surface p-5">
+          <div className="flex flex-col justify-between rounded-xl border border-hairline bg-surface p-5">
             <EnvelopeDiagram expanded activeStep={sealedBytes ? 5 : -1} bytes={sealedBytes ?? undefined} />
 
             <div className="mt-2 space-y-2.5 border-t border-hairline pt-4">

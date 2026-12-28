@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { ArrowRight, Check, ChevronDown } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, KeyRound, Laptop, LockKeyhole, Radio, Smartphone } from "lucide-react";
 import { useRef, useState } from "react";
 import { BlueprintFrame } from "@/components/visuals/BlueprintFrame";
 import { SpotlightCard } from "@/components/visuals/SpotlightCard";
@@ -86,7 +86,7 @@ export function MarketingContent() {
                 }}
               >
                 <SpotlightCard className="h-full rounded-2xl p-2">
-                  <div className="aspect-[16/10] overflow-hidden rounded-xl border border-hairline bg-canvas">
+                  <div className="surface-grid aspect-[16/10] overflow-hidden rounded-xl border border-hairline bg-canvas">
                     {cell.art}
                   </div>
                   <div className="p-4 pb-3">
@@ -131,36 +131,63 @@ export function MarketingContent() {
             </div>
 
             <BlueprintFrame>
-              <div className="relative h-[340px]">
+              <div className="surface-grid relative h-[396px] overflow-hidden rounded-2xl border border-hairline bg-canvas/70">
                 <motion.div
                   style={reduced ? undefined : { x: inverted }}
-                  className="absolute left-[6%] top-9 w-[64%] rounded-2xl border border-hairline bg-surface p-5 shadow-[var(--specular)]"
+                  className="absolute left-[4%] top-6 w-[70%] rounded-2xl border border-emerald-500/35 bg-surface p-5 shadow-[0_24px_56px_-20px_rgba(0,0,0,.65)]"
                 >
-                  <p className="m-0 text-[11px] font-medium" style={{ color: "var(--success)" }}>
-                    Nearby · DTLS
-                  </p>
-                  <div className="mt-9 flex items-center gap-3">
-                    <span className="h-12 flex-1 rounded-lg border border-hairline bg-canvas" />
-                    <span className="h-px w-10 bg-primary" />
-                    <span className="h-12 flex-1 rounded-lg border border-hairline bg-canvas" />
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#34d399]">
+                      <Radio size={12} />
+                      Nearby · DTLS
+                    </span>
+                    <span className="numeric rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 text-[9px] text-[#34d399]">
+                      DIRECT
+                    </span>
+                  </div>
+                  <div className="mt-7 flex items-center gap-2.5">
+                    <div className="grid h-12 flex-1 place-items-center rounded-lg border border-hairline bg-canvas text-primary">
+                      <Laptop size={18} strokeWidth={1.5} />
+                    </div>
+                    <div className="relative h-px w-10 bg-emerald-500/60">
+                      <span className="absolute -top-[3px] left-1/2 h-[7px] w-[7px] -translate-x-1/2 rounded-full bg-[#10b981] shadow-[0_0_10px_#10b981]" />
+                    </div>
+                    <div className="grid h-12 flex-1 place-items-center rounded-lg border border-hairline bg-canvas text-primary">
+                      <Smartphone size={18} strokeWidth={1.5} />
+                    </div>
                   </div>
                   <p className="numeric mb-0 mt-5 text-[10px] text-muted">
-                    Device ↔ Device · No object storage
+                    64 KiB chunks · No object storage
                   </p>
                 </motion.div>
+
                 <motion.div
                   style={reduced ? undefined : { x: spread }}
-                  className="absolute bottom-8 right-[5%] w-[66%] rounded-2xl border border-hairline-strong bg-elevated p-5 shadow-[var(--specular)]"
+                  className="absolute bottom-6 right-[4%] w-[72%] rounded-2xl border border-hairline-strong bg-elevated p-5 shadow-[0_24px_56px_-20px_rgba(0,0,0,.7)]"
                 >
-                  <p className="m-0 text-[11px] font-medium text-primary">Global · AES-256-GCM</p>
-                  <div className="mt-7 space-y-2">
-                    {[70, 90, 55].map((width) => (
-                      <div key={width} className="h-3 rounded-sm bg-hover" style={{ width: `${width}%` }} />
-                    ))}
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary">
+                      <LockKeyhole size={12} className="text-[#06b6d4]" />
+                      Global · AES-256-GCM
+                    </span>
+                    <span className="numeric rounded-full border border-hairline bg-canvas px-2 py-0.5 text-[9px] text-secondary">
+                      BLKD v1
+                    </span>
                   </div>
-                  <p className="numeric mb-0 mt-6 text-[10px] text-muted">
-                    BLKD → Opaque object → #k= key
-                  </p>
+                  <div className="mt-6 flex gap-1.5 rounded-lg border border-hairline bg-canvas p-2 font-mono text-[8.5px]">
+                    <span className="rounded border border-hairline bg-surface px-1.5 py-1 text-muted">BLKD</span>
+                    <span className="rounded border border-hairline bg-surface px-1.5 py-1 text-muted">12B IV</span>
+                    <span className="flex-1 truncate rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-center text-[#34d399]">
+                      Ciphertext + 16B Tag
+                    </span>
+                  </div>
+                  <div className="mt-4 flex items-center justify-between text-[10px] text-muted">
+                    <span className="numeric inline-flex items-center gap-1 text-secondary">
+                      <KeyRound size={11} className="text-[#06b6d4]" />
+                      #k= stays in browser
+                    </span>
+                    <span className="numeric">50 MB max</span>
+                  </div>
                 </motion.div>
               </div>
             </BlueprintFrame>
@@ -199,6 +226,31 @@ export function MarketingContent() {
             </p>
           </div>
           <FaqList />
+        </div>
+      </section>
+
+      <section className="px-5 pb-8 pt-6 md:px-8">
+        <div className="cta-glow mx-auto max-w-6xl overflow-hidden rounded-3xl border border-hairline px-6 py-16 text-center md:px-12 md:py-20">
+          <h2 className="m-0 mx-auto max-w-xl text-balance text-3xl font-semibold tracking-[-.045em] text-primary md:text-5xl">
+            Move your next file in a blink.
+          </h2>
+          <p className="mx-auto mb-0 mt-4 max-w-md text-pretty text-[14px] leading-7 text-secondary">
+            Zero accounts, zero watermarks, zero plaintext cloud uploads. Start from your browser on
+            any device.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <a href="#top" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); }} className="btn-primary group h-11 px-5">
+              Drop a file
+              <ArrowRight
+                size={14}
+                className="transition-transform duration-150 ease-[var(--ease-out)] group-hover:translate-x-0.5"
+              />
+            </a>
+            <Link href="/nearby" className="btn-secondary h-11 px-5">
+              <Radio size={14} className="text-[#10b981]" />
+              Open Nearby P2P
+            </Link>
+          </div>
         </div>
       </section>
     </>

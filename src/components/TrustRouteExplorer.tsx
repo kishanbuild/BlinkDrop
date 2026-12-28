@@ -96,6 +96,10 @@ export function TrustRouteExplorer() {
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <h2 className="m-0 max-w-xl text-balance text-3xl font-medium tracking-[-.042em] md:text-4xl">
+              <span className="mb-3 flex items-center gap-2 text-[11px] font-medium tracking-normal text-[#10b981]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#10b981]" />
+                Interactive routing simulator
+              </span>
               Pick a path. Watch the bytes.
             </h2>
             <p className="mb-0 mt-3 max-w-lg text-pretty text-[13px] leading-6 text-secondary">
@@ -136,8 +140,8 @@ export function TrustRouteExplorer() {
           </div>
         </div>
 
-        <div className="mt-8 overflow-hidden rounded-2xl border border-hairline bg-surface p-2">
-          <div className="rounded-xl border border-hairline bg-canvas p-5 md:p-8">
+        <div className="mt-8 overflow-hidden rounded-2xl border border-hairline bg-surface p-2 shadow-[0_24px_60px_-30px_rgba(0,0,0,.6)]">
+          <div className="surface-grid rounded-xl border border-hairline bg-canvas p-5 md:p-8">
             {/* Interactive route schematic */}
             <div className="relative">
               <svg
