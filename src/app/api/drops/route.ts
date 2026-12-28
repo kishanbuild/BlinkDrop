@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
   const allowedEmails = accessMode === "invite_only" ? String(form.get("allowedEmails") || "").split(",").map((value) => value.trim().toLowerCase()).filter((value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) : null;
   if (accessMode === "invite_only" && !allowedEmails?.length) return jsonError("Add at least one valid invited email.", 400);
   const origin = siteOrigin(request);
-  const originalUrl = `/open?src=${encodeURIComponent(`${origin}/api/drops/${shortId}/content`)}`;
+  const originalUrl = `${origin}/open?src=${encodeURIComponent(`${origin}/api/drops/${shortId}/content`)}`;
   try {
     const drop = await createDrop({ shortId, originalUrl, expiresAt, maxOpens: burn ? 1 : null, storagePath, storageProvider: provider, deleteTokenHash, pickupCode, accessMode, allowedEmails, wrappedKeyOrPolicy: encrypted ? null : { name: file.name, type: file.type || "application/octet-stream" } });
     if (registeredPasskey) await db.insert(dropPasskeys).values({ dropId: drop.shortId, credentialId: registeredPasskey.id, publicKey: Buffer.from(registeredPasskey.publicKey).toString("base64url"), counter: registeredPasskey.counter, rpId: process.env.WEBAUTHN_RP_ID || request.nextUrl.hostname, transports: registeredPasskey.transports || null });
