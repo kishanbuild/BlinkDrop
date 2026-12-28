@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .bg { fill: #09090B; }
+    .drop { fill: #F4F4F5; }
+    .bolt { fill: #10B981; }
+    @media (prefers-color-scheme: light) {
+      .bg { fill: #FFFFFF; }
+      .drop { fill: #09090B; }
+      .bolt { fill: #10B981; }
+    }
+  </style>
+  <rect class="bg" width="32" height="32" rx="8"/>
+  <g transform="translate(3.2 2.9) scale(0.8)">
+    <path class="drop" d="M16 2.6C16 2.6 5.6 13.6 5.6 19.9C5.6 25.7 10.25 30.3 16 30.3C21.75 30.3 26.4 25.7 26.4 19.9C26.4 13.6 16 2.6 16 2.6Z"/>
+    <path class="bolt" d="M17.2 12.1L11.7 19.7H15.9L14.8 25.4L20.3 17.8H16.1L17.2 12.1Z"/>
+  </g>
+</svg>

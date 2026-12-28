@@ -1,6 +1,10 @@
 <div align="center">
 
-<img src="./public/Logo.png" alt="BlinkDrop" width="220" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./public/logo-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="./public/logo-light.svg" />
+  <img src="./public/logo-dark.svg" alt="BlinkDrop" width="220" />
+</picture>
 
 ### Direct P2P & Zero-Signup Encrypted File Sharing
 

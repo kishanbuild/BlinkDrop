@@ -1,15 +1,44 @@
-import { useId } from "react";
+export const BLINKDROP_DROP_PATH =
+  "M16 2.6C16 2.6 5.6 13.6 5.6 19.9C5.6 25.7 10.25 30.3 16 30.3C21.75 30.3 26.4 25.7 26.4 19.9C26.4 13.6 16 2.6 16 2.6Z";
 
-export function BlinkDropMark({ size = 28, className = "" }: { size?: number; className?: string }) {
-  const id = useId().replace(/:/g, "");
+export const BLINKDROP_BOLT_PATH =
+  "M17.2 12.1L11.7 19.7H15.9L14.8 25.4L20.3 17.8H16.1L17.2 12.1Z";
+
+export function BlinkDropMark({
+  size = 28,
+  className = "",
+  monochrome = false,
+}: {
+  size?: number;
+  className?: string;
+  monochrome?: boolean;
+}) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={`group/mark shrink-0 ${className}`} aria-hidden="true">
-      <defs><linearGradient id={id} x1="8" y1="5" x2="25" y2="28" gradientUnits="userSpaceOnUse"><stop stopColor="currentColor" stopOpacity=".95"/><stop offset="1" stopColor="currentColor" stopOpacity=".4"/></linearGradient></defs>
-      <path d="M16 2.75 27.25 16 16 29.25 4.75 16 16 2.75Z" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="round"/>
-      <path d="m16 2.75-2.5 13.1L16 29.25l2.5-13.4L16 2.75Z" fill={`url(#${id})`} fillOpacity=".13" stroke="currentColor" strokeWidth=".9"/>
-      <path d="M4.75 16h8.75m5 0h8.75M13.5 15.85h5" stroke="currentColor" strokeWidth="1.25"/>
-      <path d="m8.2 10.1 5.3 5.75" stroke="currentColor" strokeOpacity=".25" strokeWidth=".8"/>
-      <path className="opacity-0 transition-opacity duration-300 group-hover/mark:opacity-70" d="m7 11 7.5 8" stroke="currentColor" strokeWidth="1.6"/>
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      className={`group/mark shrink-0 ${className}`}
+      aria-hidden="true"
+    >
+      {monochrome ? (
+        <path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d={`${BLINKDROP_DROP_PATH} ${BLINKDROP_BOLT_PATH}`}
+          fill="currentColor"
+        />
+      ) : (
+        <>
+          <path d={BLINKDROP_DROP_PATH} fill="currentColor" />
+          <path
+            d={BLINKDROP_BOLT_PATH}
+            fill="var(--success, #10b981)"
+            className="transition-opacity duration-150 group-hover/mark:opacity-85"
+          />
+        </>
+      )}
     </svg>
   );
 }

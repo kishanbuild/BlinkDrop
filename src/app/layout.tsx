@@ -13,6 +13,15 @@ export const metadata: Metadata = {
   title: { default: "BlinkDrop — Direct P2P & Encrypted File Sharing", template: "%s · BlinkDrop" },
   description: "Cross-platform P2P file sharing and zero-signup AES-256-GCM encrypted drops for files, code, and Markdown. No account required.",
   applicationName: "BlinkDrop",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/favicon.ico" },
+    ],
+    apple: [{ url: "/apple-icon", sizes: "180x180", type: "image/png" }],
+  },
   keywords: ["cross-platform P2P file sharing", "AirDrop alternative for Windows and Android", "encrypted file sharing no signup", "send files with QR code", "encrypted pastebin"],
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "BlinkDrop" },
   formatDetection: { telephone: false },
