@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, Braces, ChevronRight, Code2, Command, Download, FilePlus2, Files, History, Link2, Moon, QrCode, Radio, Search, Send, ShieldCheck, Sun, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ArrowUpRight, Braces, Code2, Command, Compass, Download, FilePlus2, Files, History, Link2, Moon, QrCode, Radio, Scale, Send, ShieldCheck, Sun, Trash2, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BlinkDropMark } from "@/components/visuals/BlinkDropMark";
 import { QrFrame } from "@/components/visuals/QrFrame";
+import { CommandPalette, type CommandItem } from "@/components/motion/command-palette";
 import { useApp, type Transfer } from "@/components/providers";
 import { SPRING_SMOOTH, SPRING_SNAPPY } from "@/lib/motion";
 import { formatBytes, formatDuration } from "@/lib/share";
@@ -77,8 +78,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     const beforeInstall = (event: Event) => { event.preventDefault(); setInstallEvent(event as InstallEvent); };
     window.addEventListener("beforeinstallprompt", beforeInstall);
     const key = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") { event.preventDefault(); setPaletteOpen((open) => !open); }
-      if (event.key === "Escape") { setPaletteOpen(false); setIosGuide(false); setDrawerOpen(false); }
+      if (event.key === "Escape" && !paletteOpen) { setIosGuide(false); setDrawerOpen(false); }
     };
     window.addEventListener("keydown", key);
     const swUpdate = (event: Event) => { const registration = (event as CustomEvent<ServiceWorkerRegistration>).detail; toast({ title: "Update available — Reload", description: "A new offline shell is ready. Active transfers should finish before reloading.", persistent: true, actions: [{ label: "Reload", onClick: () => { registration.waiting?.postMessage({ type: "SKIP_WAITING" }); window.setTimeout(() => location.reload(), 120); } }] }); };
@@ -87,17 +87,114 @@ export function AppShell({ children }: { children: ReactNode }) {
       const worker = registration.installing; worker?.addEventListener("statechange", () => { if (worker.state === "installed" && navigator.serviceWorker.controller) window.dispatchEvent(new CustomEvent("blinkdrop:sw-update", { detail: registration })); });
     })).catch(() => undefined);
     return () => { window.clearTimeout(hydrateTimer); media.removeEventListener("change", update); window.removeEventListener("beforeinstallprompt", beforeInstall); window.removeEventListener("keydown", key); window.removeEventListener("blinkdrop:sw-update", swUpdate); };
-  }, [setDrawerOpen, toast]);
-  const commands = useMemo(() => [
-    { label: "Nearby (P2P)", hint: "Direct device transfer", icon: Radio, run: () => router.push("/nearby") },
-    { label: "Global Files", hint: "Encrypted files and folders", icon: Files, run: () => router.push("/") },
-    { label: "Code Snippets", hint: "Seal syntax-highlighted code", icon: Code2, run: () => router.push("/code-snippets") },
-    { label: "Markdown Notepad", hint: "Write and preview GFM", icon: Braces, run: () => router.push("/txt-share") },
-    { label: "Decrypt Drop", hint: "Open a link or local .blinkdrop", icon: ShieldCheck, run: () => router.push("/open") },
-    { label: "Pair with Code / QR", hint: "Cross-network Nearby pairing", icon: QrCode, run: () => router.push("/nearby?pair=1") },
-    { label: "Transfer History", hint: `${transfers.length} records`, icon: History, run: () => setDrawerOpen(true) },
-    { label: "Toggle Theme", hint: "Zinc dark / paper light", icon: light ? Moon : Sun, run: toggleTheme },
-    { label: "Install App", hint: "Standalone offline shell", icon: Download, run: () => void install() },
+  }, [paletteOpen, setDrawerOpen, toast]);
+  const commands = useMemo<CommandItem[]>(() => [
+    {
+      id: "nearby",
+      label: "Nearby (P2P)",
+      group: "Workspaces",
+      hint: "G N",
+      keywords: ["webrtc", "lan", "wifi", "radar", "airdrop", "direct"],
+      icon: Radio,
+      onSelect: () => router.push("/nearby"),
+    },
+    {
+      id: "global-link",
+      label: "Global Link",
+      group: "Workspaces",
+      hint: "G H",
+      keywords: ["drop", "upload", "files", "folders", "home", "vault"],
+      icon: Files,
+      onSelect: () => router.push("/"),
+    },
+    {
+      id: "code-studio",
+      label: "Code Studio",
+      group: "Workspaces",
+      hint: "G C",
+      keywords: ["snippet", "codemirror", "pastebin", "syntax", "typescript", "python"],
+      icon: Code2,
+      onSelect: () => router.push("/code-snippets"),
+    },
+    {
+      id: "markdown-studio",
+      label: "Markdown Studio",
+      group: "Workspaces",
+      hint: "G M",
+      keywords: ["notes", "txt", "gfm", "editor", "preview", "notepad"],
+      icon: Braces,
+      onSelect: () => router.push("/txt-share"),
+    },
+    {
+      id: "decrypt-viewer",
+      label: "Decrypt Viewer",
+      group: "Workspaces",
+      hint: "G O",
+      keywords: ["open", "unlock", "blinkdrop", "offline", "aes", "decrypt"],
+      icon: ShieldCheck,
+      onSelect: () => router.push("/open"),
+    },
+    {
+      id: "pair-qr",
+      label: "Pair with Code / QR",
+      group: "Actions",
+      keywords: ["qr", "6-digit", "room", "scan", "camera", "pair"],
+      icon: QrCode,
+      onSelect: () => router.push("/nearby?pair=1"),
+    },
+    {
+      id: "history",
+      label: "Transfer History",
+      group: "Actions",
+      keywords: ["queue", "revoke", "recent", "logs"],
+      icon: History,
+      badge: transfers.length > 0 ? (
+        <span className="numeric rounded-full border border-hairline bg-canvas px-1.5 py-0.5 text-[10px] text-muted">
+          {transfers.length}
+        </span>
+      ) : undefined,
+      onSelect: () => setDrawerOpen(true),
+    },
+    {
+      id: "theme",
+      label: light ? "Switch to Dark Theme" : "Switch to Light Theme",
+      group: "Actions",
+      keywords: ["dark", "light", "appearance", "theme", "mode"],
+      icon: light ? Moon : Sun,
+      onSelect: toggleTheme,
+    },
+    {
+      id: "install",
+      label: "Install BlinkDrop App",
+      group: "Actions",
+      keywords: ["pwa", "offline", "desktop", "home screen", "install"],
+      icon: Download,
+      onSelect: () => void install(),
+    },
+    {
+      id: "security",
+      label: "Security & Trust Matrix",
+      group: "Resources",
+      keywords: ["crypto", "blkd", "aes-256-gcm", "threat", "passkey"],
+      icon: ShieldCheck,
+      onSelect: () => router.push("/security"),
+    },
+    {
+      id: "guides",
+      label: "Device Transfer Guides",
+      group: "Resources",
+      keywords: ["iphone", "windows", "android", "mac", "pc", "guide"],
+      icon: Compass,
+      onSelect: () => router.push("/transfer/iphone-to-windows"),
+    },
+    {
+      id: "compare",
+      label: "Compare Alternatives",
+      group: "Resources",
+      keywords: ["pairdrop", "airdrop", "snapdrop", "wetransfer", "whatsapp"],
+      icon: Scale,
+      onSelect: () => router.push("/alternatives/pairdrop"),
+    },
   ], [router, transfers.length, setDrawerOpen, light, toggleTheme, install]);
   return <>
     <header
@@ -161,9 +258,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             className="hidden h-8 items-center gap-2 rounded-lg border border-hairline bg-canvas/70 px-2.5 text-[11.5px] text-muted transition-[border-color,color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-hairline-strong hover:bg-hover hover:text-primary active:scale-[0.97] sm:flex"
             aria-label="Open command palette"
           >
-            <Command size={12.5} strokeWidth={1.6} />
+            <kbd className="rounded border border-border bg-card px-1.5 py-0.5 text-xs text-foreground">
+             ⌘ K
+            </kbd>
             <span className="hidden text-[11px] lg:inline">Quick jump</span>
-            <kbd>⌘K</kbd>
           </button>
 
           <button
@@ -393,64 +491,20 @@ export function AppShell({ children }: { children: ReactNode }) {
     </footer>
     <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-hairline-strong/70 bg-canvas/88 px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Mobile navigation">{[{ href: "/nearby", label: "Nearby", icon: Radio },{ href: "/", label: "Drop", icon: FilePlus2 },{ href: "/code-snippets", label: "Code", icon: Code2 },{ href: "/open", label: "Open", icon: ShieldCheck }].map((item) => { const selected = item.href === "/" ? pathname === "/" || pathname === "/txt-share" : pathname === item.href; return <Link key={item.href} href={item.href} className={`relative flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${selected ? "text-primary" : "text-muted"}`}>{selected && <motion.span layoutId="mobile-tab" className="absolute top-0 h-[2px] w-8 rounded-full bg-[#10b981]"/>}<item.icon size={17} strokeWidth={1.6} className={selected ? "text-[#10b981]" : ""}/>{item.label}</Link>; })}</nav>
     <TransferDrawer/>
-    <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands}/>
+    <CommandPalette
+      open={paletteOpen}
+      onOpenChange={setPaletteOpen}
+      shortcut="k"
+      recent="blinkdrop:palette:recent"
+      placeholder="Jump to a workspace, action, or guide…"
+      items={commands}
+    />
     <AnimatePresence>{iosGuide && <Modal onClose={() => setIosGuide(false)} title="Install BlinkDrop"><div className="space-y-4 text-[13px] leading-relaxed text-secondary"><p>If your browser did not show an install prompt, add the app from its share menu.</p><ol className="space-y-3"><li className="flex gap-3"><span className="numeric text-primary">01</span><span>Tap <strong className="text-primary">Share</strong> in Safari or your browser menu.</span></li><li className="flex gap-3"><span className="numeric text-primary">02</span><span>Choose <strong className="text-primary">Add to Home Screen</strong>, then tap Add.</span></li></ol><p className="text-[11px] text-muted">The standalone app includes the offline decryptor and Nearby workspace. Cross-device signaling still requires connectivity.</p></div></Modal>}</AnimatePresence>
   </>;
 }
 
 function Modal({ children, onClose, title }: { children: ReactNode; onClose: () => void; title: string }) {
   return <motion.div className="fixed inset-0 z-[80] grid place-items-end bg-black/50 p-0 backdrop-blur-sm md:place-items-center md:p-5" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}><motion.section role="dialog" aria-modal="true" aria-label={title} drag="y" dragConstraints={{ top: 0, bottom: 0 }} dragElastic={.18} onDragEnd={(_, info) => { if (info.offset.y > 110 || info.velocity.y > 700) onClose(); }} initial={{ opacity: 0, y: 30, scale: .98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 24, scale: .98 }} transition={SPRING_SMOOTH} className="w-full max-w-md rounded-t-2xl border border-hairline bg-elevated p-5 md:rounded-2xl"><div className="mb-5 flex items-center justify-between"><h2 className="m-0 text-base font-medium tracking-tight">{title}</h2><button onClick={onClose} className="icon-btn" aria-label="Close dialog"><X size={16}/></button></div>{children}</motion.section></motion.div>;
-}
-
-function CommandPalette({ open, onClose, commands }: { open: boolean; onClose: () => void; commands: { label: string; hint: string; icon: typeof Radio; run: () => void }[] }) {
-  const [query, setQuery] = useState(""); const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => { if (!open) return; const timer = window.setTimeout(() => { setQuery(""); inputRef.current?.focus(); }, 0); return () => window.clearTimeout(timer); }, [open]);
-  const filtered = commands.filter((item) => `${item.label} ${item.hint}`.toLowerCase().includes(query.toLowerCase()));
-  if (!open) return null;
-  return (
-    <div
-      className="fixed inset-0 z-[85] flex items-start justify-center bg-black/50 px-4 pt-[14vh] backdrop-blur-sm"
-      onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Command palette"
-        className="w-full max-w-[540px] overflow-hidden rounded-2xl border border-hairline bg-elevated shadow-2xl"
-      >
-        <div className="flex items-center gap-3 border-b border-hairline px-4">
-          <Search size={16} className="text-muted"/>
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => { if (event.key === "Enter" && filtered[0]) { filtered[0].run(); onClose(); } }}
-            placeholder="Jump to a mode or action…"
-            className="h-14 flex-1 bg-transparent text-sm outline-none"
-            aria-label="Search commands"
-          />
-          <kbd>Esc</kbd>
-        </div>
-        <div className="max-h-[360px] overflow-auto p-2">
-          {filtered.map((item) => (
-            <button
-              key={item.label}
-              onClick={() => { item.run(); onClose(); }}
-              className="group flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors duration-100 hover:bg-hover active:scale-[0.99]"
-            >
-              <item.icon size={16} strokeWidth={1.5} className="text-muted transition-colors duration-100 group-hover:text-primary"/>
-              <span className="flex-1">
-                <span className="block text-[13px] text-primary">{item.label}</span>
-                <span className="mt-0.5 block text-[10px] text-muted">{item.hint}</span>
-              </span>
-              <ChevronRight size={13} className="text-muted transition-transform duration-150 ease-[var(--ease-out)] group-hover:translate-x-0.5"/>
-            </button>
-          ))}
-          {!filtered.length && <p className="p-8 text-center text-xs text-muted">No matching command.</p>}
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function TransferDrawer() {
