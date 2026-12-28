@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowUpRight, Braces, Code2, Command, Compass, Download, FilePlus2, Files, History, Link2, Moon, QrCode, Radio, Scale, Send, ShieldCheck, Sun, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { BlinkDropMark } from "@/components/visuals/BlinkDropMark";
@@ -27,6 +27,7 @@ function XIcon({ size = 13 }: { size?: number }) {
   );
 }
 
+const INSTALL_DISMISSED_KEY = "blinkdrop:install-banner-dismissed";
 const NAV_MODES = [
   { href: "/nearby", label: "Nearby P2P", icon: Radio },
   { href: "/", label: "Global Link", icon: Link2 },
@@ -55,8 +56,18 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [scrolled, setScrolled] = useState(false);
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
   const [standalone, setStandalone] = useState(false);
+  const [showInstallBanner, setShowInstallBanner] = useState(false);
   const [iosGuide, setIosGuide] = useState(false);
+  const reducedMotion = useReducedMotion();
   const active = transfers.some((item) => item.status === "active");
+  const dismissInstallBanner = useCallback(() => {
+    setShowInstallBanner(false);
+    try {
+      localStorage.setItem(INSTALL_DISMISSED_KEY, "1");
+    } catch {
+      // Storage unavailable (private mode / quota).
+    }
+  }, []);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 18);
     onScroll();
@@ -69,14 +80,50 @@ export function AppShell({ children }: { children: ReactNode }) {
     localStorage.setItem("blinkdrop:theme", next ? "light" : "dark"); setLight(next);
   }, []);
   const install = useCallback(async () => {
-    if (installEvent) { await installEvent.prompt(); const result = await installEvent.userChoice; if (result.outcome === "accepted") setInstallEvent(null); }
-    else setIosGuide(true);
+    setShowInstallBanner(false);
+    try {
+      localStorage.setItem(INSTALL_DISMISSED_KEY, "1");
+    } catch {
+      // Storage unavailable.
+    }
+    if (installEvent) {
+      await installEvent.prompt();
+      const result = await installEvent.userChoice;
+      if (result.outcome === "accepted") setInstallEvent(null);
+    } else {
+      setIosGuide(true);
+    }
   }, [installEvent]);
   useEffect(() => {
-    const media = window.matchMedia("(display-mode: standalone)"); const update = () => setStandalone(media.matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone));
-    const hydrateTimer = window.setTimeout(() => { setLight(document.documentElement.classList.contains("light")); update(); }, 0); media.addEventListener("change", update);
-    const beforeInstall = (event: Event) => { event.preventDefault(); setInstallEvent(event as InstallEvent); };
+    const media = window.matchMedia("(display-mode: standalone)");
+    const isStandalone = () =>
+      media.matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone);
+    const update = () => setStandalone(isStandalone());
+    const hydrateTimer = window.setTimeout(() => {
+      setLight(document.documentElement.classList.contains("light"));
+      update();
+    }, 0);
+    let bannerTimer: number | undefined;
+    try {
+      const dismissed = localStorage.getItem(INSTALL_DISMISSED_KEY) === "1";
+      if (!dismissed && !isStandalone()) {
+        bannerTimer = window.setTimeout(() => setShowInstallBanner(true), 900);
+      }
+    } catch {
+      // Ignore storage access errors.
+    }
+    media.addEventListener("change", update);
+    const beforeInstall = (event: Event) => {
+      event.preventDefault();
+      setInstallEvent(event as InstallEvent);
+    };
+    const onInstalled = () => {
+      setInstallEvent(null);
+      setShowInstallBanner(false);
+      setStandalone(true);
+    };
     window.addEventListener("beforeinstallprompt", beforeInstall);
+    window.addEventListener("appinstalled", onInstalled);
     const key = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !paletteOpen) { setIosGuide(false); setDrawerOpen(false); }
     };
@@ -86,7 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js").then((registration) => registration.addEventListener("updatefound", () => {
       const worker = registration.installing; worker?.addEventListener("statechange", () => { if (worker.state === "installed" && navigator.serviceWorker.controller) window.dispatchEvent(new CustomEvent("blinkdrop:sw-update", { detail: registration })); });
     })).catch(() => undefined);
-    return () => { window.clearTimeout(hydrateTimer); media.removeEventListener("change", update); window.removeEventListener("beforeinstallprompt", beforeInstall); window.removeEventListener("keydown", key); window.removeEventListener("blinkdrop:sw-update", swUpdate); };
+    return () => { window.clearTimeout(hydrateTimer); if (bannerTimer) window.clearTimeout(bannerTimer); media.removeEventListener("change", update); window.removeEventListener("beforeinstallprompt", beforeInstall); window.removeEventListener("appinstalled", onInstalled); window.removeEventListener("keydown", key); window.removeEventListener("blinkdrop:sw-update", swUpdate); };
   }, [paletteOpen, setDrawerOpen, toast]);
   const commands = useMemo<CommandItem[]>(() => [
     {
@@ -491,6 +538,46 @@ export function AppShell({ children }: { children: ReactNode }) {
     </footer>
     <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-hairline-strong/70 bg-canvas/88 px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Mobile navigation">{[{ href: "/nearby", label: "Nearby", icon: Radio },{ href: "/", label: "Drop", icon: FilePlus2 },{ href: "/code-snippets", label: "Code", icon: Code2 },{ href: "/open", label: "Open", icon: ShieldCheck }].map((item) => { const selected = item.href === "/" ? pathname === "/" || pathname === "/txt-share" : pathname === item.href; return <Link key={item.href} href={item.href} className={`relative flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${selected ? "text-primary" : "text-muted"}`}>{selected && <motion.span layoutId="mobile-tab" className="absolute top-0 h-[2px] w-8 rounded-full bg-[#10b981]"/>}<item.icon size={17} strokeWidth={1.6} className={selected ? "text-[#10b981]" : ""}/>{item.label}</Link>; })}</nav>
     <TransferDrawer/>
+    <AnimatePresence>
+      {showInstallBanner && !standalone && (
+        <motion.aside
+          role="region"
+          aria-label="Install BlinkDrop app"
+          initial={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12, scale: 0.98 }}
+          transition={reducedMotion ? { duration: 0.14 } : SPRING_SMOOTH}
+          className="fixed inset-x-3 bottom-[calc(70px+env(safe-area-inset-bottom))] z-50 flex items-center gap-3 rounded-2xl border border-hairline-strong bg-surface/92 p-3 shadow-[0_20px_50px_-18px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-xl md:bottom-5 md:left-auto md:right-5 md:w-[376px]"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-hairline bg-canvas">
+            <BlinkDropMark size={22} />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="m-0 text-[12.5px] font-semibold tracking-[-.015em] text-primary">
+              Install BlinkDrop
+            </p>
+            <p className="mb-0 mt-0.5 text-[11px] leading-4 text-muted">
+              Instant drops &amp; offline decryptor from your home screen.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => void install()}
+            className="btn-primary h-8 min-h-0 shrink-0 rounded-lg px-3 text-[11.5px]"
+          >
+            Install
+          </button>
+          <button
+            type="button"
+            onClick={dismissInstallBanner}
+            aria-label="Dismiss install notification"
+            className="icon-btn -mr-1 h-7 w-7 shrink-0 text-muted hover:text-primary"
+          >
+            <X size={14} />
+          </button>
+        </motion.aside>
+      )}
+    </AnimatePresence>
     <CommandPalette
       open={paletteOpen}
       onOpenChange={setPaletteOpen}
