@@ -23,6 +23,27 @@ export type ReceivedItem = {
   from: string;
 };
 
+export type ActiveTransferSession = {
+  id: string;
+  direction: "send" | "receive";
+  peerId: string;
+  peerName: string;
+  peerRoute?: "LAN" | "STUN" | "TURN";
+  status: "waiting" | "connecting" | "transferring" | "complete" | "declined" | "error";
+  fileName: string;
+  fileCount: number;
+  totalBytes: number;
+  transferredBytes: number;
+  speedBps: number;
+  etaSeconds?: number;
+  startedAt: number;
+  deadlineAt?: number;
+  elapsedSeconds?: number;
+  error?: string;
+  isText?: boolean;
+  receivedItems?: ReceivedItem[];
+};
+
 type TransferRequest = {
   requestId: string;
   from: string;
@@ -37,6 +58,10 @@ type ReceiveState = {
   requestId: string;
   total: number;
   received: number;
+  lastSampleBytes: number;
+  lastSampleAt: number;
+  startedAt: number;
+  items: ReceivedItem[];
   completed: Set<number>;
   current?: {
     name: string;
@@ -54,6 +79,8 @@ type ReceiveState = {
 };
 
 const CHUNK = 64 * 1024;
+const ACCEPT_TIMEOUT_MS = 60_000;
+const CONNECT_TIMEOUT_MS = 20_000;
 const DEFAULT_STUN: RTCIceServer[] = [
   { urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] },
 ];
@@ -69,6 +96,7 @@ export function useNearby() {
   const [peerProgress, setPeerProgress] = useState<Record<string, number>>({});
   const [notice, setNotice] = useState("");
   const [trustedOnly, setTrustedOnly] = useState(false);
+  const [session, setSession] = useState<ActiveTransferSession | null>(null);
 
   const adapter = useRef<SignalingAdapter | null>(null);
   const selfRef = useRef<Peer | null>(null);
@@ -81,6 +109,7 @@ export function useNearby() {
   const incoming = useRef(new Map<string, TransferRequest>());
   const receiveStates = useRef(new Map<string, ReceiveState>());
   const ackWaiters = useRef(new Map<string, () => void>());
+  const acceptTimers = useRef(new Map<string, number>());
   const signalHandler = useRef<(from: string, signal: Signal) => void>(() => undefined);
   const trustedRef = useRef(false);
 
@@ -95,6 +124,19 @@ export function useNearby() {
   useEffect(() => {
     selfRef.current = self;
   }, [self]);
+
+  // Warn users before accidentally closing or refreshing mid-transfer.
+  useEffect(() => {
+    if (!session || (session.status !== "connecting" && session.status !== "transferring")) {
+      return;
+    }
+    const handleUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleUnload);
+    return () => window.removeEventListener("beforeunload", handleUnload);
+  }, [session]);
 
   const { toast, upsertTransfer } = useApp();
 
@@ -165,6 +207,7 @@ export function useNearby() {
     const peerConnections = connections.current;
     const peerChannels = channels.current;
     const iceQueue = pendingIce.current;
+    const timers = acceptTimers.current;
     setSignalError("");
     setMode("connecting");
     setPeers([]);
@@ -209,6 +252,8 @@ export function useNearby() {
       disposed = true;
       adapter.current?.leave();
       adapter.current = null;
+      timers.forEach((id) => window.clearTimeout(id));
+      timers.clear();
       peerConnections.forEach((connection) => connection.close());
       peerConnections.clear();
       peerChannels.clear();
@@ -274,6 +319,9 @@ export function useNearby() {
           : "STUN";
       setPeers((current) =>
         current.map((peer) => (peer.id === id ? { ...peer, route, connected: true } : peer)),
+      );
+      setSession((current) =>
+        current && current.peerId === id ? { ...current, peerRoute: route } : current,
       );
     } catch {
       /* Stats are optional; never invent a route label. */
@@ -341,20 +389,50 @@ export function useNearby() {
           } else {
             current.parts.push(event.data);
           }
-          setPeerProgress((value) => ({
-            ...value,
-            [peerId]: state.total ? state.received / state.total : 0,
-          }));
-          upsertTransfer({
-            id: state.requestId,
-            name: current.name,
-            size: state.total,
-            kind: "p2p-receive",
-            status: "active",
-            progress: state.total ? state.received / state.total : 0,
-            createdAt: Date.now(),
-            detail: "Receiving measured WebRTC chunks",
-          });
+
+          const now = performance.now();
+          const shouldSample =
+            state.received - state.lastSampleBytes >= CHUNK * 4 ||
+            now - state.lastSampleAt >= 200 ||
+            state.received >= state.total;
+
+          if (shouldSample) {
+            const dt = Math.max(0.05, (now - state.lastSampleAt) / 1000);
+            const speed = (state.received - state.lastSampleBytes) / dt;
+            const eta = speed > 0 ? Math.max(0, (state.total - state.received) / speed) : undefined;
+            state.lastSampleBytes = state.received;
+            state.lastSampleAt = now;
+
+            setPeerProgress((value) => ({
+              ...value,
+              [peerId]: state.total ? state.received / state.total : 0,
+            }));
+            setSession((prev) =>
+              prev && prev.id === state.requestId
+                ? {
+                    ...prev,
+                    status: "transferring",
+                    fileName: current.name,
+                    totalBytes: state.total,
+                    transferredBytes: state.received,
+                    speedBps: speed,
+                    etaSeconds: eta,
+                  }
+                : prev,
+            );
+            upsertTransfer({
+              id: state.requestId,
+              name: current.name,
+              size: state.total,
+              kind: "p2p-receive",
+              status: "active",
+              progress: state.total ? state.received / state.total : 0,
+              speed,
+              eta,
+              createdAt: state.startedAt,
+              detail: "Receiving measured WebRTC chunks",
+            });
+          }
           return;
         }
 
@@ -366,13 +444,38 @@ export function useNearby() {
         }
 
         if (message.type === "manifest") {
+          const startedAt = Date.now();
+          const requestId = String(message.requestId);
+          const total = Number(message.total) || 0;
+          const fileCount = Number(message.count) || 0;
+          const senderName =
+            peersRef.current.find((peer) => peer.id === peerId)?.name || "Nearby peer";
           receiveStates.current.set(peerId, {
-            requestId: String(message.requestId),
-            total: Number(message.total) || 0,
+            requestId,
+            total,
             received: 0,
+            lastSampleBytes: 0,
+            lastSampleAt: performance.now(),
+            startedAt,
+            items: [],
             completed: new Set<number>(),
           });
-          if (Number(message.total) > 500 * 1024 * 1024) {
+          setSession((prev) => ({
+            id: requestId,
+            direction: "receive",
+            peerId,
+            peerName: prev?.peerId === peerId ? prev.peerName : senderName,
+            peerRoute: prev?.peerId === peerId ? prev.peerRoute : undefined,
+            status: "transferring",
+            fileName: prev?.id === requestId ? prev.fileName : "Incoming transfer",
+            fileCount: fileCount || prev?.fileCount || 1,
+            totalBytes: total,
+            transferredBytes: 0,
+            speedBps: 0,
+            startedAt,
+            isText: fileCount === 0,
+          }));
+          if (total > 500 * 1024 * 1024) {
             toast({
               title: "Large incoming batch",
               description:
@@ -399,6 +502,11 @@ export function useNearby() {
             discard: duplicate,
           };
           state.current = current;
+          setSession((prev) =>
+            prev && prev.id === state.requestId
+              ? { ...prev, fileName: current.name, status: "transferring" }
+              : prev,
+          );
           if (!duplicate && current.size > 100 * 1024 * 1024 && navigator.storage?.getDirectory) {
             current.useOpfs = true;
             current.opfsReady = (async () => {
@@ -455,18 +563,17 @@ export function useNearby() {
             const url = URL.createObjectURL(file);
             const senderName =
               peersRef.current.find((peer) => peer.id === peerId)?.name || "Nearby peer";
-            setReceived((items) => [
-              {
-                id: generateShortId(10),
-                name: current.name,
-                size: current.size,
-                type: current.type,
-                url,
-                file,
-                from: senderName,
-              },
-              ...items,
-            ]);
+            const item: ReceivedItem = {
+              id: generateShortId(10),
+              name: current.name,
+              size: current.size,
+              type: current.type,
+              url,
+              file,
+              from: senderName,
+            };
+            state.items.push(item);
+            setReceived((items) => [item, ...items]);
             state.completed.add(Number(message.fileIndex));
             channel.send(
               JSON.stringify({
@@ -476,7 +583,14 @@ export function useNearby() {
               }),
             );
             state.current = undefined;
-          })().catch(() => toast({ title: "Could not finalize received file", tone: "error" }));
+          })().catch(() => {
+            setSession((prev) =>
+              prev && prev.id === state.requestId
+                ? { ...prev, status: "error", error: "Could not finalize received file." }
+                : prev,
+            );
+            toast({ title: "Could not finalize received file", tone: "error" });
+          });
         }
 
         if (message.type === "file-ack") {
@@ -490,19 +604,20 @@ export function useNearby() {
           const senderName =
             peersRef.current.find((peer) => peer.id === peerId)?.name || "Nearby peer";
           const byteSize = new TextEncoder().encode(text).byteLength;
-          setReceived((items) => [
-            {
-              id: generateShortId(10),
-              name: "Text snippet",
-              size: byteSize,
-              type: "text/plain",
-              text,
-              from: senderName,
-            },
-            ...items,
-          ]);
+          const reqId = String(message.requestId || generateShortId(10));
+          const item: ReceivedItem = {
+            id: generateShortId(10),
+            name: "Text snippet",
+            size: byteSize,
+            type: "text/plain",
+            text,
+            from: senderName,
+          };
+          const state = receiveStates.current.get(peerId);
+          if (state) state.items.push(item);
+          setReceived((items) => [item, ...items]);
           upsertTransfer({
-            id: String(message.requestId || generateShortId(10)),
+            id: reqId,
             name: "Clipboard / text snippet",
             size: byteSize,
             kind: "p2p-receive",
@@ -511,6 +626,23 @@ export function useNearby() {
             createdAt: Date.now(),
             detail: `From ${senderName} · ${formatBytes(byteSize)}`,
           });
+          setSession((prev) => ({
+            id: reqId,
+            direction: "receive",
+            peerId,
+            peerName: senderName,
+            peerRoute: prev?.peerId === peerId ? prev.peerRoute : undefined,
+            status: "complete",
+            fileName: "Clipboard / text snippet",
+            fileCount: 1,
+            totalBytes: byteSize,
+            transferredBytes: byteSize,
+            speedBps: 0,
+            startedAt: prev?.id === reqId ? prev.startedAt : Date.now(),
+            elapsedSeconds: prev?.id === reqId ? Math.max(1, Math.round((Date.now() - prev.startedAt) / 1000)) : 1,
+            isText: true,
+            receivedItems: [item],
+          }));
           toast({
             title: `Text received from ${senderName}`,
             description: text.length > 80 ? `${text.slice(0, 80)}…` : text,
@@ -530,6 +662,7 @@ export function useNearby() {
         if (message.type === "done") {
           const state = receiveStates.current.get(peerId);
           if (state && (state.total > 0 || state.received > 0)) {
+            const elapsed = Math.max(1, Math.round((Date.now() - state.startedAt) / 1000));
             upsertTransfer({
               id: state.requestId,
               name: "Nearby received batch",
@@ -537,10 +670,22 @@ export function useNearby() {
               kind: "p2p-receive",
               status: "complete",
               progress: 1,
-              createdAt: Date.now(),
+              createdAt: state.startedAt,
               detail: `${formatBytes(state.received)} · original quality preserved`,
             });
             setPeerProgress((value) => ({ ...value, [peerId]: 1 }));
+            setSession((prev) =>
+              prev && prev.id === state.requestId
+                ? {
+                    ...prev,
+                    status: "complete",
+                    totalBytes: state.total || state.received,
+                    transferredBytes: state.received,
+                    elapsedSeconds: elapsed,
+                    receivedItems: [...state.items],
+                  }
+                : prev,
+            );
             toast({
               title: "Nearby delivery complete",
               description: `${formatBytes(state.received)} · Original quality preserved`,
@@ -612,10 +757,25 @@ export function useNearby() {
 
       const { files, text } = pending.payload;
       const total = files.reduce((sum, file) => sum + file.size, 0);
+      const isTextOnly = files.length === 0 && Boolean(text);
+      const textBytes = text ? new TextEncoder().encode(text).byteLength : 0;
       const started = performance.now();
+      const startedWall = Date.now();
       let sent = 0;
       let lastSent = 0;
       let lastAt = started;
+
+      setSession((prev) =>
+        prev && prev.id === pending.requestId
+          ? {
+              ...prev,
+              status: "transferring",
+              totalBytes: isTextOnly ? textBytes : total,
+              transferredBytes: 0,
+              deadlineAt: undefined,
+            }
+          : prev,
+      );
 
       channel.send(
         JSON.stringify({ type: "manifest", requestId: pending.requestId, total, count: files.length }),
@@ -624,9 +784,22 @@ export function useNearby() {
       const report = (name: string) => {
         const now = performance.now();
         const speed = (sent - lastSent) / Math.max(0.05, (now - lastAt) / 1000);
+        const eta = speed > 0 ? Math.max(0, (total - sent) / speed) : undefined;
         lastSent = sent;
         lastAt = now;
         setPeerProgress((value) => ({ ...value, [pending.to]: total ? sent / total : 1 }));
+        setSession((prev) =>
+          prev && prev.id === pending.requestId
+            ? {
+                ...prev,
+                status: "transferring",
+                fileName: name,
+                transferredBytes: sent,
+                speedBps: speed,
+                etaSeconds: eta,
+              }
+            : prev,
+        );
         upsertTransfer({
           id: pending.requestId,
           name,
@@ -635,8 +808,8 @@ export function useNearby() {
           status: "active",
           progress: total ? sent / total : 0.5,
           speed,
-          eta: speed > 0 ? (total - sent) / speed : undefined,
-          createdAt: started,
+          eta,
+          createdAt: startedWall,
           detail: "WebRTC DataChannel · measured throughput",
         });
       };
@@ -666,7 +839,7 @@ export function useNearby() {
               const chunk = await file.slice(offset, Math.min(offset + CHUNK, file.size)).arrayBuffer();
               channel.send(chunk);
               sent += chunk.byteLength;
-              if (sent - lastSent >= CHUNK * 8) report(file.name);
+              if (sent - lastSent >= CHUNK * 4 || sent >= total) report(file.name);
             }
             const ackKey = `${pending.requestId}:${index}`;
             const acknowledged = new Promise<void>((resolve) => ackWaiters.current.set(ackKey, resolve));
@@ -692,9 +865,7 @@ export function useNearby() {
 
       if (text) channel.send(JSON.stringify({ type: "text", requestId: pending.requestId, text }));
       channel.send(JSON.stringify({ type: "done", requestId: pending.requestId }));
-      const elapsed = (performance.now() - started) / 1000;
-      const isTextOnly = files.length === 0 && Boolean(text);
-      const textBytes = text ? new TextEncoder().encode(text).byteLength : 0;
+      const elapsed = Math.max(0.1, (performance.now() - started) / 1000);
       const summarySize = total || textBytes;
       const detail = isTextOnly
         ? `Text snippet · ${formatBytes(textBytes)} in ${formatDuration(elapsed)}`
@@ -706,9 +877,20 @@ export function useNearby() {
         kind: "p2p-send",
         status: "complete",
         progress: 1,
-        createdAt: started,
+        createdAt: startedWall,
         detail,
       });
+      setSession((prev) =>
+        prev && prev.id === pending.requestId
+          ? {
+              ...prev,
+              status: "complete",
+              totalBytes: summarySize,
+              transferredBytes: summarySize,
+              elapsedSeconds: Math.max(1, Math.round(elapsed)),
+            }
+          : prev,
+      );
       toast({
         title: isTextOnly ? "Text delivered nearby" : "Delivered nearby",
         description: detail,
@@ -721,6 +903,15 @@ export function useNearby() {
 
   const beginSender = useCallback(
     async (pending: PendingOutgoing) => {
+      setSession((prev) =>
+        prev && prev.id === pending.requestId
+          ? {
+              ...prev,
+              status: "connecting",
+              deadlineAt: Date.now() + CONNECT_TIMEOUT_MS,
+            }
+          : prev,
+      );
       try {
         const existingChannel = channels.current.get(pending.to);
         if (!existingChannel || existingChannel.readyState !== "open") {
@@ -748,7 +939,7 @@ export function useNearby() {
                     "Direct WebRTC connection failed. Strict NATs may require a TURN relay.",
                   ),
                 );
-              } else if (Date.now() - started > 20000) {
+              } else if (Date.now() - started > CONNECT_TIMEOUT_MS) {
                 window.clearInterval(timer);
                 reject(new Error("WebRTC connection timed out. A TURN relay may be required."));
               }
@@ -757,11 +948,13 @@ export function useNearby() {
         }
         await transmit(pending);
       } catch (caught) {
-        toast({
-          title: "Nearby transfer failed",
-          description: caught instanceof Error ? caught.message : "Connection failed.",
-          tone: "error",
-        });
+        const message = caught instanceof Error ? caught.message : "Connection failed.";
+        setSession((prev) =>
+          prev && prev.id === pending.requestId
+            ? { ...prev, status: "error", error: message, deadlineAt: undefined }
+            : prev,
+        );
+        toast({ title: "Nearby transfer failed", description: message, tone: "error" });
       }
     },
     [getConnection, sendSignal, toast, transmit],
@@ -776,6 +969,23 @@ export function useNearby() {
       });
       incoming.current.delete(request.requestId);
       if (accepted) {
+        const total = request.files.reduce((sum, file) => sum + file.size, 0);
+        const isText = request.files.length === 0 && Boolean(request.text);
+        setSession({
+          id: request.requestId,
+          direction: "receive",
+          peerId: request.from,
+          peerName: request.name,
+          status: "connecting",
+          fileName: request.files[0]?.name || "Clipboard / text snippet",
+          fileCount: Math.max(1, request.files.length),
+          totalBytes: isText ? new TextEncoder().encode(request.text || "").byteLength : total,
+          transferredBytes: 0,
+          speedBps: 0,
+          startedAt: Date.now(),
+          deadlineAt: Date.now() + CONNECT_TIMEOUT_MS,
+          isText,
+        });
         const trusted = JSON.parse(
           localStorage.getItem("blinkdrop:trusted:devices") || "[]",
         ) as string[];
@@ -823,11 +1033,28 @@ export function useNearby() {
       }
 
       if (signal.type === "transfer-response") {
-        const pending = outgoing.current.get(String(signal.requestId));
+        const reqId = String(signal.requestId);
+        const acceptTimer = acceptTimers.current.get(reqId);
+        if (acceptTimer) {
+          window.clearTimeout(acceptTimer);
+          acceptTimers.current.delete(reqId);
+        }
+        const pending = outgoing.current.get(reqId);
         if (!pending) return;
         outgoing.current.delete(pending.requestId);
-        if (signal.accepted) void beginSender(pending);
-        else {
+        if (signal.accepted) {
+          void beginSender(pending);
+        } else {
+          setSession((prev) =>
+            prev && prev.id === reqId
+              ? {
+                  ...prev,
+                  status: "declined",
+                  error: `${prev.peerName} declined this transfer request.`,
+                  deadlineAt: undefined,
+                }
+              : prev,
+          );
           toast({
             title: "Transfer declined",
             description: "The nearby device declined this request.",
@@ -847,7 +1074,14 @@ export function useNearby() {
             requestId: signal.requestId,
             sdp: pc.localDescription?.toJSON(),
           });
-        })().catch(() => toast({ title: "Could not accept WebRTC offer", tone: "error" }));
+        })().catch(() => {
+          setSession((prev) =>
+            prev && prev.peerId === from
+              ? { ...prev, status: "error", error: "Could not accept WebRTC offer." }
+              : prev,
+          );
+          toast({ title: "Could not accept WebRTC offer", tone: "error" });
+        });
       }
 
       if (signal.type === "answer") {
@@ -881,6 +1115,11 @@ export function useNearby() {
       }
       if (!payload.files.length && !payload.text) return;
       const requestId = generateShortId(12);
+      const isText = payload.files.length === 0 && Boolean(payload.text);
+      const totalBytes = isText
+        ? new TextEncoder().encode(payload.text || "").byteLength
+        : payload.files.reduce((sum, file) => sum + file.size, 0);
+
       const request: PendingOutgoing = {
         requestId,
         from: selfRef.current.id,
@@ -895,6 +1134,41 @@ export function useNearby() {
         payload,
       };
       outgoing.current.set(requestId, request);
+      setSession({
+        id: requestId,
+        direction: "send",
+        peerId: peer.id,
+        peerName: peer.name,
+        peerRoute: peer.route,
+        status: "waiting",
+        fileName: request.files[0]?.name || "Clipboard / text snippet",
+        fileCount: Math.max(1, request.files.length),
+        totalBytes,
+        transferredBytes: 0,
+        speedBps: 0,
+        startedAt: Date.now(),
+        deadlineAt: Date.now() + ACCEPT_TIMEOUT_MS,
+        isText,
+      });
+
+      const timer = window.setTimeout(() => {
+        if (outgoing.current.has(requestId)) {
+          outgoing.current.delete(requestId);
+          setSession((prev) =>
+            prev && prev.id === requestId
+              ? {
+                  ...prev,
+                  status: "error",
+                  error: `No response from ${peer.name}. Keep BlinkDrop open on their screen and try again.`,
+                  deadlineAt: undefined,
+                }
+              : prev,
+          );
+        }
+        acceptTimers.current.delete(requestId);
+      }, ACCEPT_TIMEOUT_MS);
+      acceptTimers.current.set(requestId, timer);
+
       sendSignal(peer.id, {
         type: "transfer-request",
         requestId,
@@ -903,13 +1177,11 @@ export function useNearby() {
         text: payload.text,
       });
       setPeerProgress((value) => ({ ...value, [peer.id]: 0 }));
-      toast({
-        title: `Request sent to ${peer.name}`,
-        description: "Waiting for the other device to accept.",
-      });
     },
     [sendSignal, toast],
   );
+
+  const dismissSession = useCallback(() => setSession(null), []);
 
   const updateName = (name: string) => {
     if (!selfRef.current) return;
@@ -963,6 +1235,8 @@ export function useNearby() {
     notice,
     received,
     peerProgress,
+    session,
+    dismissSession,
     sendTo,
     updateName,
     joinCode,

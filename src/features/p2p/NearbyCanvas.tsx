@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { useNearby } from "./useNearby";
 import { ModalFrame, PairModal } from "./PairModal";
+import { TransferSessionModal } from "./TransferSessionModal";
 import { DeviceGlyph, RadarStage } from "@/components/visuals/RadarStage";
 import { DeviceNode } from "@/components/visuals/DeviceNode";
 import { GlobalDropOverlay } from "@/components/GlobalDropOverlay";
@@ -448,6 +449,7 @@ export function NearbyCanvas() {
           setPairOpen(true);
         }}
       />
+      <TransferSessionModal session={nearby.session} onDismiss={nearby.dismissSession} />
     </div>
   );
 }
