@@ -99,31 +99,57 @@ export function SealIllustration() {
 
 export function LinkQrIllustration() {
   const reduced = useReducedMotion();
-  const modules = [0,1,2,3,4,6,8,9,10,11,12,14,16,17,18,19,20,22,24,26,28,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168];
+  const qrCells: { x: number; y: number }[] = [];
+  for (let row = 0; row < 9; row += 1) {
+    for (let col = 0; col < 9; col += 1) {
+      const inFinder =
+        (row < 3 && col < 3) || (row < 3 && col > 5) || (row > 5 && col < 3);
+      if (!inFinder && ((row * 7 + col * 11) % 3 !== 0)) {
+        qrCells.push({ x: col, y: row });
+      }
+    }
+  }
   return (
     <svg viewBox="0 0 480 300" className="h-full w-full" fill="none" aria-label="A QR code and link separated by a browser-server trust boundary">
-      <g transform="translate(56 62)">
-        <rect width="144" height="144" rx="12" fill="var(--surface)" stroke={stroke} strokeWidth="1.25" />
-        {modules.filter((n) => (n * 7) % 11 < 6).map((n) => (
-          <rect key={n} x={14 + (n % 10) * 11.5} y={14 + Math.floor(n / 10) * 11.5} width="7" height="7" rx="2" fill={stroke} opacity=".7" />
+      <g transform="translate(56 72)">
+        <rect width="144" height="144" rx="14" fill="var(--surface)" stroke={stroke} strokeWidth="1.25" />
+        {/* Crisp QR finder eyes */}
+        {([[18, 18], [94, 18], [18, 94]] as const).map(([fx, fy]) => (
+          <g key={`${fx}-${fy}`}>
+            <rect x={fx} y={fy} width="32" height="32" rx="5" stroke="var(--text-primary)" strokeWidth="2.4" fill="none" />
+            <rect x={fx + 9} y={fy + 9} width="14" height="14" rx="2.5" fill="var(--text-primary)" />
+          </g>
+        ))}
+        {/* Data modules strictly bounded inside the 144x144 card */}
+        {qrCells.map(({ x, y }) => (
+          <rect
+            key={`${x}-${y}`}
+            x={18 + x * 12.2}
+            y={18 + y * 12.2}
+            width="8"
+            height="8"
+            rx="1.8"
+            fill={stroke}
+            opacity=".72"
+          />
         ))}
       </g>
-      <path d="M274 50v194" stroke="var(--hairline-strong)" strokeDasharray="3 5" />
-      <text x="234" y="38" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">BROWSER</text>
-      <text x="288" y="38" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">SERVER</text>
-      <rect x="295" y="108" width="140" height="48" rx="24" fill="var(--surface)" stroke={stroke} strokeWidth="1.25" />
-      <text x="313" y="136" fill="var(--text-secondary)" fontSize="10" fontFamily="var(--font-geist-mono)">/aB3xY9z#k=…</text>
-      <path d="M201 132h72" stroke={stroke} strokeWidth="1.25" />
+      <path d="M270 54v192" stroke="var(--hairline-strong)" strokeDasharray="3 5" />
+      <text x="234" y="42" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">BROWSER</text>
+      <text x="284" y="42" fill="var(--text-muted)" fontSize="9" fontFamily="var(--font-geist-mono)">SERVER</text>
+      <rect x="292" y="120" width="142" height="48" rx="24" fill="var(--surface)" stroke={stroke} strokeWidth="1.25" />
+      <text x="311" y="148" fill="var(--text-secondary)" fontSize="10" fontFamily="var(--font-geist-mono)">/aB3xY9z#k=…</text>
+      <path d="M201 144h67" stroke={stroke} strokeWidth="1.25" />
       {!reduced && (
         <motion.circle
-          cy="132"
+          cy="144"
           r="3"
           fill="var(--success)"
           animate={{ cx: [204, 260, 260], opacity: [0, 1, 0] }}
           transition={{ duration: 2.2, repeat: Infinity }}
         />
       )}
-      <path d="M264 122v20" stroke="var(--warning)" strokeWidth="1.5" />
+      <path d="M262 134v20" stroke="var(--warning)" strokeWidth="1.8" strokeLinecap="round" />
       <text x="240" y="272" textAnchor="middle" fill="var(--text-muted)" fontSize="9.5" fontFamily="var(--font-geist-mono)">
         Fragments stop at the browser boundary
       </text>

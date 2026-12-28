@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { ArrowRight, Check, ChevronDown, KeyRound, Laptop, LockKeyhole, Radio, Smartphone } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, ChevronDown, KeyRound, Laptop, LockKeyhole, Radio, Smartphone } from "lucide-react";
 import { useRef, useState } from "react";
 import { BlueprintFrame } from "@/components/visuals/BlueprintFrame";
 import { SpotlightCard } from "@/components/visuals/SpotlightCard";
@@ -17,26 +17,61 @@ import { EASE_OUT_EXPO } from "@/lib/motion";
 import { howToSteps } from "@/data/how-to";
 import { homeFaqs } from "@/data/faqs";
 
-const cells = [
+type BentoCell = {
+  title: string;
+  badge: string;
+  copy: string;
+  art: React.ReactNode;
+  span: string;
+  artClass: string;
+  accent?: boolean;
+  chips?: string[];
+  href?: string;
+  linkLabel?: string;
+};
+
+const cells: BentoCell[] = [
   {
     title: "Nearby P2P",
+    badge: "DTLS · Direct",
     copy: "WebRTC DataChannels move the actual bytes device to device. Public STUN aids discovery; optional TURN is labeled honestly when relayed.",
     art: <P2pBridgeIllustration />,
+    span: "md:col-span-3 lg:col-span-7",
+    artClass: "h-[230px] sm:h-[250px]",
+    accent: true,
+    chips: ["64 KiB chunks", "ACK recovery", "No cloud cap"],
+    href: "/nearby",
+    linkLabel: "Open radar",
   },
   {
     title: "Seal locally",
+    badge: "Interactive",
     copy: "Filenames, MIME types, and payload bytes enter one authenticated BLKD envelope before any upload begins.",
     art: <SealIllustration />,
+    span: "md:col-span-3 lg:col-span-5",
+    artClass: "h-[230px] sm:h-[250px]",
+    chips: ["BLKD v1", "AES-256-GCM"],
   },
   {
     title: "Link, code & QR",
+    badge: "Offline QR",
     copy: "Short links cross devices. The AES key stays after #k=, and QR generation runs locally in your browser.",
     art: <LinkQrIllustration />,
+    span: "md:col-span-3 lg:col-span-5",
+    artClass: "h-[220px] sm:h-[240px]",
+    chips: ["6-digit pickup", "#k= fragment"],
   },
   {
     title: "Decrypt & verify",
+    badge: "Zero-knowledge",
     copy: "AES-GCM verifies the authentication tag before BlinkDrop renders text, media, Markdown, or archive contents.",
     art: <DecryptIllustration />,
+    span: "md:col-span-3 lg:col-span-7",
+    artClass: "h-[220px] sm:h-[240px]",
+    accent: true,
+    chips: ["Code", "Markdown", "Media", "PDF", "ZIP"],
+    href: "/open",
+    linkLabel: "Open viewer",
   },
 ];
 
@@ -70,11 +105,12 @@ export function MarketingContent() {
             whileInView={reduced ? undefined : "show"}
             viewport={{ once: true, margin: "-80px" }}
             variants={{ hidden: {}, show: { transition: { staggerChildren: 0.06 } } }}
-            className="grid gap-3 md:grid-cols-2"
+            className="grid grid-cols-1 gap-3 md:grid-cols-6 lg:grid-cols-12"
           >
             {cells.map((cell) => (
               <motion.div
                 key={cell.title}
+                className={cell.span}
                 variants={{
                   hidden: { opacity: 0, y: 20, clipPath: "inset(6% 0 0 0)" },
                   show: {
@@ -85,17 +121,66 @@ export function MarketingContent() {
                   },
                 }}
               >
-                <SpotlightCard className="h-full rounded-2xl p-2">
-                  <div className="surface-grid aspect-[16/10] overflow-hidden rounded-xl border border-hairline bg-canvas">
-                    {cell.art}
+                <SpotlightCard
+                  className={`group flex h-full flex-col rounded-2xl p-2.5 transition-colors duration-200 hover:border-hairline-strong ${
+                    cell.accent ? "border-hairline-strong/80" : ""
+                  }`}
+                >
+                  <div
+                    className={`surface-grid relative overflow-hidden rounded-xl border border-hairline bg-canvas ${cell.artClass}`}
+                  >
+                    {cell.accent && (
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 opacity-60"
+                        style={{
+                          background:
+                            "radial-gradient(55% 60% at 50% 0%, rgba(16,185,129,0.09), transparent 72%)",
+                        }}
+                      />
+                    )}
+                    <span className="numeric absolute left-3 top-3 z-10 rounded-full border border-hairline bg-canvas/85 px-2.5 py-0.5 text-[9.5px] font-medium text-secondary backdrop-blur-sm">
+                      {cell.badge}
+                    </span>
+                    <div className="relative h-full w-full">{cell.art}</div>
                   </div>
-                  <div className="p-4 pb-3">
-                    <h3 className="m-0 text-[14px] font-medium tracking-[-.02em] text-primary">
-                      {cell.title}
-                    </h3>
-                    <p className="mb-0 mt-1.5 max-w-lg text-pretty text-[12.5px] leading-6 text-secondary">
-                      {cell.copy}
-                    </p>
+
+                  <div className="flex flex-1 flex-col justify-between px-3 pb-2.5 pt-4">
+                    <div>
+                      <div className="flex items-center justify-between gap-3">
+                        <h3 className="m-0 text-[15px] font-semibold tracking-[-.025em] text-primary">
+                          {cell.title}
+                        </h3>
+                        {cell.href && cell.linkLabel && (
+                          <Link
+                            href={cell.href}
+                            className="inline-flex items-center gap-1 text-[11.5px] font-medium text-muted transition-colors duration-150 hover:text-[#10b981]"
+                          >
+                            {cell.linkLabel}
+                            <ArrowUpRight
+                              size={12}
+                              className="transition-transform duration-150 ease-[var(--ease-out)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                            />
+                          </Link>
+                        )}
+                      </div>
+                      <p className="mb-0 mt-1.5 max-w-xl text-pretty text-[12.5px] leading-6 text-secondary">
+                        {cell.copy}
+                      </p>
+                    </div>
+
+                    {cell.chips && (
+                      <div className="mt-4 flex flex-wrap gap-1.5 border-t border-hairline pt-3">
+                        {cell.chips.map((chip) => (
+                          <span
+                            key={chip}
+                            className="numeric rounded-md border border-hairline bg-canvas px-2 py-0.5 text-[10px] text-muted"
+                          >
+                            {chip}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </SpotlightCard>
               </motion.div>
