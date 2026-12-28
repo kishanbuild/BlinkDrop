@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import {
   ArrowDownToLine,
   Check,
@@ -14,23 +14,20 @@ import {
   Pencil,
   QrCode,
   Radio,
-  ScanLine,
   Send,
   ShieldCheck,
   Trash2,
   X,
 } from "lucide-react";
 import { useNearby } from "./useNearby";
+import { ModalFrame, PairModal } from "./PairModal";
 import { DeviceGlyph, RadarStage } from "@/components/visuals/RadarStage";
 import { DeviceNode } from "@/components/visuals/DeviceNode";
 import { GlobalDropOverlay } from "@/components/GlobalDropOverlay";
-import { QrFrame } from "@/components/visuals/QrFrame";
 import { Switch } from "@/components/ui/Controls";
 import { formatBytes } from "@/lib/share";
-import { generatePickupCode } from "@/lib/url-security";
 import { takeNearbyHandoff } from "./handoff";
 import { readDroppedEntry } from "@/lib/file-entry";
-import { SPRING_SMOOTH } from "@/lib/motion";
 
 const POSITIONS = [
   { left: "20%", top: "19%" },
@@ -62,6 +59,8 @@ export function NearbyCanvas() {
   }, []);
 
   const total = files.reduce((sum, file) => sum + file.size, 0);
+  const isPairRoom = nearby.room.startsWith("room_");
+  const pairCode = isPairRoom ? nearby.room.slice(5) : "";
 
   const target = (id: string) => {
     const peer = nearby.peers.find((item) => item.id === id);
@@ -108,7 +107,7 @@ export function NearbyCanvas() {
       />
 
       <div className="mb-6 text-center">
-        <div className="mb-4 flex justify-center gap-2">
+        <div className="mb-4 flex flex-wrap justify-center gap-2">
           <span className="pill" style={{ color: "var(--success)" }}>
             <span className="dot" />
             DTLS encrypted
@@ -130,7 +129,19 @@ export function NearbyCanvas() {
         </p>
       </div>
 
-      {nearby.mode === "broadcast" && (
+      {nearby.signalError && (
+        <div
+          role="alert"
+          className="mx-auto mb-4 flex max-w-[760px] items-start gap-3 rounded-xl border border-red-500/25 bg-red-500/5 p-3 text-left"
+        >
+          <Radio size={15} className="mt-0.5 shrink-0" style={{ color: "var(--danger)" }} />
+          <p className="m-0 text-[10.5px] leading-5 text-secondary">
+            <strong className="text-primary">Signaling issue.</strong> {nearby.signalError}
+          </p>
+        </div>
+      )}
+
+      {nearby.mode === "broadcast" && !nearby.signalError && (
         <div className="mx-auto mb-4 flex max-w-[760px] items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-left">
           <Radio size={15} className="mt-0.5 shrink-0" style={{ color: "var(--warning)" }} />
           <p className="m-0 text-[10px] leading-5 text-secondary">
@@ -144,23 +155,46 @@ export function NearbyCanvas() {
 
       <section className="surface-card relative overflow-hidden rounded-2xl p-2">
         <div className="relative min-h-[560px] overflow-hidden rounded-xl border border-hairline bg-canvas md:min-h-[600px]">
-          <div className="absolute left-4 top-4 z-10 flex items-center gap-2 text-[9px] text-muted">
+          <div className="absolute left-4 top-4 z-10 flex flex-wrap items-center gap-2 text-[9px] text-muted">
             <span
-              className={`dot ${nearby.mode !== "connecting" ? "bg-emerald-500" : "bg-amber-500"}`}
+              className={`dot ${
+                nearby.signalError
+                  ? "bg-red-500"
+                  : nearby.mode !== "connecting"
+                    ? "bg-emerald-500"
+                    : "bg-amber-500"
+              }`}
             />
-            <span className="numeric">
-              ROOM{" "}
-              {nearby.room ? `${nearby.room.slice(0, 4)}••••${nearby.room.slice(-3)}` : "RESOLVING"}
-            </span>
+            {isPairRoom ? (
+              <>
+                <span className="numeric font-medium text-[#34d399]">
+                  PAIR ROOM {pairCode.slice(0, 3)} {pairCode.slice(3)}
+                </span>
+                <button
+                  type="button"
+                  onClick={nearby.leavePairRoom}
+                  className="inline-flex items-center gap-1 rounded-full border border-hairline bg-surface/90 px-2 py-0.5 text-[9px] text-secondary transition-colors hover:border-hairline-strong hover:text-primary"
+                  aria-label="Leave pairing room and return to Wi-Fi room"
+                >
+                  <X size={9} />
+                  Wi-Fi room
+                </button>
+              </>
+            ) : (
+              <span className="numeric">
+                WI-FI{" "}
+                {nearby.room ? `${nearby.room.slice(0, 4)}••••${nearby.room.slice(-3)}` : "RESOLVING"}
+              </span>
+            )}
           </div>
           <div className="absolute right-4 top-4 z-10 text-right">
             <p className="numeric m-0 text-[9px] text-muted">
-              {nearby.peers.length} PEERS DISCOVERED
+              {nearby.peers.length} {nearby.peers.length === 1 ? "PEER" : "PEERS"} DISCOVERED
             </p>
             <p className="m-0 mt-1 text-[9px] text-muted">{nearby.notice}</p>
           </div>
 
-          <div className="absolute bottom-24 inset-x-0 top-14 grid place-items-center">
+          <div className="absolute inset-x-0 bottom-24 top-14 grid place-items-center">
             <RadarStage active={files.length > 0} scanning={nearby.mode !== "connecting"}>
               <div className="absolute left-1/2 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-center">
                 <div className="relative mx-auto grid h-16 w-16 place-items-center rounded-2xl border border-hairline-strong bg-elevated text-primary shadow-[var(--specular)]">
@@ -202,7 +236,11 @@ export function NearbyCanvas() {
 
           {!nearby.peers.length && (
             <div className="pointer-events-none absolute inset-x-0 bottom-[114px] text-center">
-              <p className="m-0 text-[11px] text-secondary">Listening for nearby devices</p>
+              <p className="m-0 text-[11px] text-secondary">
+                {isPairRoom
+                  ? `Waiting in room ${pairCode.slice(0, 3)} ${pairCode.slice(3)}`
+                  : "Listening for nearby devices"}
+              </p>
               <p className="mx-auto mt-1 max-w-sm text-[9px] leading-4 text-muted">
                 Open BlinkDrop on another device on the same Wi-Fi, or tap Pair with Code / QR to
                 connect across networks.
@@ -395,6 +433,8 @@ export function NearbyCanvas() {
         onClose={() => setPairOpen(false)}
         room={nearby.room}
         onJoin={nearby.joinCode}
+        onCreatePair={nearby.createPairRoom}
+        onLeavePair={nearby.leavePairRoom}
       />
       <TextModal
         open={textOpen}
@@ -405,190 +445,6 @@ export function NearbyCanvas() {
         onSend={sendText}
       />
     </div>
-  );
-}
-
-function ModalFrame({
-  title,
-  onClose,
-  children,
-}: {
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <motion.div
-      className="fixed inset-0 z-[80] grid place-items-end bg-black/50 backdrop-blur-sm md:place-items-center md:p-5"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <motion.section
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        drag="y"
-        dragConstraints={{ top: 0, bottom: 0 }}
-        dragElastic={0.18}
-        onDragEnd={(_, info) => {
-          if (info.offset.y > 110 || info.velocity.y > 700) onClose();
-        }}
-        initial={{ opacity: 0, y: 30, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        exit={{ opacity: 0, y: 20 }}
-        transition={SPRING_SMOOTH}
-        className="max-h-[90dvh] w-full max-w-md overflow-auto rounded-t-2xl border border-hairline bg-elevated p-5 md:rounded-2xl"
-      >
-        <div className="mb-5 flex items-center justify-between">
-          <h2 className="m-0 text-base font-medium">{title}</h2>
-          <button onClick={onClose} className="icon-btn" aria-label="Close">
-            <X size={15} />
-          </button>
-        </div>
-        {children}
-      </motion.section>
-    </motion.div>
-  );
-}
-
-function PairModal({
-  open,
-  onClose,
-  room,
-  onJoin,
-}: {
-  open: boolean;
-  onClose: () => void;
-  room: string;
-  onJoin: (code: string) => void;
-}) {
-  const [code, setCode] = useState("");
-  const [join, setJoin] = useState("");
-  const [scanner, setScanner] = useState(false);
-  const [scanError, setScanError] = useState("");
-  const video = useRef<HTMLVideoElement>(null);
-  const stream = useRef<MediaStream | null>(null);
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      if (open) {
-        const existing = room.startsWith("room_") ? room.slice(5) : "";
-        setCode(existing || generatePickupCode());
-      } else {
-        stream.current?.getTracks().forEach((track) => track.stop());
-        setScanner(false);
-      }
-    }, 0);
-    return () => window.clearTimeout(timer);
-  }, [open, room]);
-
-  const startScanner = async () => {
-    setScanError("");
-    const Detector = (
-      window as unknown as {
-        BarcodeDetector?: new (options: { formats: string[] }) => {
-          detect: (source: CanvasImageSource) => Promise<{ rawValue: string }[]>;
-        };
-      }
-    ).BarcodeDetector;
-    if (!Detector || !navigator.mediaDevices?.getUserMedia) {
-      setScanError(
-        "Live QR scanning needs BarcodeDetector and camera support. Enter the six-digit code instead.",
-      );
-      return;
-    }
-    try {
-      stream.current = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment" },
-      });
-      setScanner(true);
-      window.setTimeout(() => {
-        if (video.current) video.current.srcObject = stream.current;
-      }, 50);
-      const detector = new Detector({ formats: ["qr_code"] });
-      const scan = async () => {
-        if (!stream.current || !video.current) return;
-        try {
-          const codes = await detector.detect(video.current);
-          const value = codes[0]?.rawValue.match(/\d{6}/)?.[0];
-          if (value) {
-            onJoin(value);
-            onClose();
-            return;
-          }
-        } catch {
-          /* video may not be ready */
-        }
-        requestAnimationFrame(() => void scan());
-      };
-      void scan();
-    } catch {
-      setScanError("Camera permission was not granted. The room code remains available.");
-    }
-  };
-
-  return (
-    <AnimatePresence>
-      {open && (
-        <ModalFrame title="Pair across networks" onClose={onClose}>
-          <div className="text-center">
-            <p className="eyebrow">SHOW THIS ON THE OTHER DEVICE</p>
-            <p className="numeric mb-0 mt-3 text-4xl tracking-[.18em]">
-              {code.slice(0, 3)} {code.slice(3)}
-            </p>
-            <div className="mt-5">
-              <QrFrame value={`${location.origin}/nearby?room=${code}`} size={150} showDownload={false} />
-            </div>
-            <p className="mt-3 text-[10px] leading-5 text-muted">
-              Both devices join the same signaling room. A WebRTC offer is created only after the
-              recipient accepts a transfer.
-            </p>
-          </div>
-          <div className="my-5 h-px bg-hairline" />
-          <label className="eyebrow" htmlFor="join-room">
-            OR ENTER A ROOM CODE
-          </label>
-          <div className="mt-2 flex gap-2">
-            <input
-              id="join-room"
-              value={join}
-              onChange={(event) => setJoin(event.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="input-well numeric text-center tracking-[.25em]"
-              placeholder="482 910"
-              inputMode="numeric"
-            />
-            <button
-              disabled={join.length !== 6}
-              onClick={() => {
-                onJoin(join);
-                onClose();
-              }}
-              className="btn-primary"
-            >
-              Join
-            </button>
-          </div>
-          <button onClick={() => void startScanner()} className="btn-secondary mt-3 w-full">
-            <ScanLine size={14} />
-            Scan QR with camera
-          </button>
-          {scanner && (
-            <video
-              ref={video}
-              autoPlay
-              playsInline
-              muted
-              className="mt-3 aspect-video w-full rounded-xl border border-hairline object-cover"
-            />
-          )}
-          {scanError && <p className="text-[10px] leading-5 text-secondary">{scanError}</p>}
-        </ModalFrame>
-      )}
-    </AnimatePresence>
   );
 }
 

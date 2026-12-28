@@ -31,6 +31,7 @@
     "@uiw/react-codemirror": "^4.25.15",
     "dotenv": "17.3.1",
     "drizzle-orm": "0.45.2",
+    "jsqr": "^1.4.0",
     "jszip": "^3.10.2",
     "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
