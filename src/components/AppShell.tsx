@@ -27,8 +27,22 @@ function XIcon({ size = 13 }: { size?: number }) {
 }
 
 const NAV_MODES = [
-  { href: "/nearby", label: "Nearby (P2P)", icon: Radio },
+  { href: "/nearby", label: "Nearby P2P", icon: Radio },
   { href: "/", label: "Global Link", icon: Link2 },
+];
+const FOOTER_WORKSPACES = [
+  { href: "/nearby", label: "Nearby (P2P)" },
+  { href: "/", label: "Global Link" },
+  { href: "/code-snippets", label: "Code Studio" },
+  { href: "/txt-share", label: "Markdown Studio" },
+  { href: "/open", label: "Decrypt Viewer" },
+];
+const FOOTER_RESOURCES = [
+  { href: "/security", label: "Security & Trust" },
+  { href: "/transfer/iphone-to-windows", label: "iPhone to Windows" },
+  { href: "/transfer/android-to-mac", label: "Android to Mac" },
+  { href: "/use-cases/share-env-and-secrets", label: "Share .env & Secrets" },
+  { href: "/alternatives/pairdrop", label: "Compare Tools" },
 ];
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
 
@@ -37,10 +51,17 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { transfers, setDrawerOpen, toast } = useApp();
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [light, setLight] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
   const [standalone, setStandalone] = useState(false);
   const [iosGuide, setIosGuide] = useState(false);
   const active = transfers.some((item) => item.status === "active");
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 18);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   const toggleTheme = useCallback(() => {
     const next = !document.documentElement.classList.contains("light");
     document.documentElement.classList.toggle("light", next); document.documentElement.classList.toggle("dark", !next);
@@ -79,66 +100,298 @@ export function AppShell({ children }: { children: ReactNode }) {
     { label: "Install App", hint: "Standalone offline shell", icon: Download, run: () => void install() },
   ], [router, transfers.length, setDrawerOpen, light, toggleTheme, install]);
   return <>
-    <header className="sticky top-0 z-40 border-b border-hairline bg-canvas/80 backdrop-blur-md" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="mx-auto flex h-[60px] max-w-[1440px] items-center justify-between gap-3 px-4 md:px-7">
-        <Link href="/" className="group flex items-center gap-2.5" aria-label="BlinkDrop home"><BlinkDropMark/><span className="text-[15px] font-semibold tracking-[-.035em]">BlinkDrop</span></Link>
-        <nav className="absolute left-1/2 hidden -translate-x-1/2 rounded-full border border-hairline bg-surface p-1 md:flex" aria-label="Primary transfer mode">
+    <header
+      className="sticky top-0 z-40 px-3 pt-2.5 transition-[padding] duration-200 ease-[var(--ease-out)] md:px-6"
+      style={{ paddingTop: "max(0.625rem, env(safe-area-inset-top))" }}
+    >
+      <div
+        className={`relative mx-auto flex h-[56px] max-w-6xl items-center justify-between gap-3 rounded-2xl border px-3 transition-[background-color,border-color,box-shadow,backdrop-filter] duration-200 ease-[var(--ease-out)] md:px-4 ${
+          scrolled
+            ? "border-hairline-strong/80 bg-canvas/82 shadow-[0_14px_40px_-20px_rgba(0,0,0,.78),inset_0_1px_0_rgba(255,255,255,.06)] backdrop-blur-xl"
+            : "border-hairline/70 bg-surface/55 shadow-[inset_0_1px_0_rgba(255,255,255,.04)] backdrop-blur-md"
+        }`}
+      >
+        <Link
+          href="/"
+          className="group flex items-center gap-2.5 rounded-xl px-1.5 py-1 transition-opacity duration-150 hover:opacity-90"
+          aria-label="BlinkDrop home"
+        >
+          <BlinkDropMark size={25} />
+          <span className="text-[15px] font-semibold tracking-[-.035em] text-primary">
+            Blink<span className="text-secondary transition-colors duration-150 group-hover:text-primary">Drop</span>
+          </span>
+        </Link>
+
+        <nav
+          className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-0.5 rounded-full border border-hairline bg-canvas/85 p-1 backdrop-blur-sm md:flex"
+          aria-label="Primary transfer mode"
+        >
           {NAV_MODES.map((item) => {
             const selected = item.href === "/nearby" ? pathname === "/nearby" : pathname !== "/nearby";
-            return <Link key={item.href} href={item.href} className={`relative flex h-8 items-center gap-2 rounded-full px-3.5 text-[12px] font-medium transition-colors duration-150 ${selected ? "text-primary" : "text-muted hover:text-secondary"}`}>{selected && <motion.span layoutId="primary-mode-pill" transition={SPRING_SNAPPY} className="absolute inset-0 rounded-full border border-hairline bg-elevated"/>}<item.icon className="relative" size={13} strokeWidth={1.5}/><span className="relative">{item.label}</span></Link>;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`relative flex h-8 items-center gap-2 rounded-full px-3.5 text-[12px] font-medium transition-colors duration-150 ${
+                  selected ? "text-primary" : "text-muted hover:text-secondary"
+                }`}
+              >
+                {selected && (
+                  <motion.span
+                    layoutId="primary-mode-pill"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-full border border-hairline-strong bg-elevated shadow-[inset_0_1px_0_rgba(255,255,255,.08)]"
+                  />
+                )}
+                <item.icon
+                  className={`relative ${selected ? "text-[#10b981]" : ""}`}
+                  size={13}
+                  strokeWidth={1.7}
+                />
+                <span className="relative">{item.label}</span>
+              </Link>
+            );
           })}
         </nav>
-        <div className="flex items-center gap-0.5">
-          <button onClick={() => setPaletteOpen(true)} className="hidden h-8 items-center gap-2 rounded-lg border border-hairline px-2 text-[11px] text-muted transition-[border-color,color,transform] duration-150 ease-[var(--ease-out)] hover:border-hairline-strong hover:text-secondary active:scale-[0.97] sm:flex" aria-label="Open command palette"><Command size={13} strokeWidth={1.5}/><kbd>⌘K</kbd></button>
-          <button onClick={() => setDrawerOpen(true)} className="icon-btn relative" aria-label="Open transfer history"><History size={17} strokeWidth={1.5}/>{active && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full" style={{ background: "var(--success)" }}/>}</button>
-          <button onClick={toggleTheme} className="icon-btn" aria-label={light ? "Use dark theme" : "Use light theme"}>{light ? <Moon size={16} strokeWidth={1.5}/> : <Sun size={16} strokeWidth={1.5}/>}</button>
-          {!standalone && <button onClick={() => void install()} className="ml-1 hidden min-h-8 items-center gap-1.5 rounded-full border border-hairline bg-surface px-3 text-[11px] font-medium text-secondary transition-[border-color,color,transform] duration-150 ease-[var(--ease-out)] hover:border-hairline-strong hover:text-primary active:scale-[0.97] lg:flex"><Download size={12} strokeWidth={1.5}/>Install App</button>}
+
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="hidden h-8 items-center gap-2 rounded-lg border border-hairline bg-canvas/70 px-2.5 text-[11.5px] text-muted transition-[border-color,color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-hairline-strong hover:bg-hover hover:text-primary active:scale-[0.97] sm:flex"
+            aria-label="Open command palette"
+          >
+            <Command size={12.5} strokeWidth={1.6} />
+            <span className="hidden text-[11px] lg:inline">Quick jump</span>
+            <kbd>⌘K</kbd>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            className="icon-btn relative h-8 w-8"
+            aria-label="Open transfer history"
+          >
+            <History size={16} strokeWidth={1.6} />
+            {active && (
+              <span
+                className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full shadow-[0_0_8px_#10b981]"
+                style={{ background: "var(--success)" }}
+              />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleTheme}
+            className="icon-btn h-8 w-8"
+            aria-label={light ? "Use dark theme" : "Use light theme"}
+          >
+            {light ? <Moon size={15} strokeWidth={1.6} /> : <Sun size={15} strokeWidth={1.6} />}
+          </button>
+
+          {!standalone && (
+            <button
+              type="button"
+              onClick={() => void install()}
+              className="ml-1 hidden min-h-8 items-center gap-1.5 rounded-lg border border-hairline-strong bg-primary px-3 text-[11.5px] font-medium text-canvas transition-[opacity,transform] duration-150 ease-[var(--ease-out)] hover:opacity-90 active:scale-[0.97] lg:flex"
+            >
+              <Download size={12} strokeWidth={1.8} />
+              Install
+            </button>
+          )}
         </div>
       </div>
     </header>
     {children}
-    <footer className="mt-24 border-t border-hairline px-5 py-10 md:px-8">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-center md:justify-between">
-        <div>
-          <Link href="/" className="inline-flex items-center gap-2 transition-opacity duration-150 hover:opacity-80">
-            <BlinkDropMark size={22}/>
-            <span className="text-sm font-medium tracking-[-.025em]">BlinkDrop</span>
-          </Link>
-          <p className="mt-2 text-[11px] text-muted">Direct when possible. Encrypted when asynchronous.</p>
+    <footer className="relative mt-20 overflow-hidden border-t border-hairline bg-canvas px-5 pt-14 md:px-8 md:pt-16">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-56 opacity-70"
+        style={{
+          background:
+            "radial-gradient(50% 90% at 50% 0%, rgba(16,185,129,0.08), transparent 72%)",
+        }}
+      />
+
+      <div className="relative mx-auto max-w-6xl">
+        <div className="grid gap-10 pb-12 sm:grid-cols-2 lg:grid-cols-[1.65fr_1fr_1fr_1fr] lg:gap-12">
+          {/* Brand column */}
+          <div className="max-w-[320px]">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2.5 transition-opacity duration-150 hover:opacity-85"
+            >
+              <BlinkDropMark size={26} />
+              <span className="text-[16px] font-semibold tracking-[-.035em] text-primary">
+                BlinkDrop
+              </span>
+            </Link>
+            <p className="mb-0 mt-3.5 text-pretty text-[12.5px] leading-6 text-secondary">
+              Direct peer-to-peer transfer and zero-knowledge encrypted drops. Built for speed,
+              privacy, and zero friction across any OS.
+            </p>
+
+            {/* Social pills */}
+            <div className="mt-5 flex flex-wrap items-center gap-2" aria-label="Social links">
+              <a
+                href="https://github.com/kishanbuild/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Kishan on GitHub"
+                className="group inline-flex h-8 items-center gap-2 rounded-lg border border-hairline bg-surface px-3 text-[11.5px] font-medium text-secondary transition-[border-color,color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-hairline-strong hover:bg-hover hover:text-primary active:scale-[0.97]"
+              >
+                <GithubIcon size={13} />
+                <span>GitHub</span>
+                <ArrowUpRight
+                  size={11}
+                  className="text-muted transition-transform duration-150 ease-[var(--ease-out)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+                />
+              </a>
+              <a
+                href="https://x.com/kishanbuild"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Kishan on X"
+                className="group inline-flex h-8 items-center gap-2 rounded-lg border border-hairline bg-surface px-3 text-[11.5px] font-medium text-secondary transition-[border-color,color,background-color,transform] duration-150 ease-[var(--ease-out)] hover:border-hairline-strong hover:bg-hover hover:text-primary active:scale-[0.97]"
+              >
+                <XIcon size={12} />
+                <span>@kishanbuild</span>
+                <ArrowUpRight
+                  size={11}
+                  className="text-muted transition-transform duration-150 ease-[var(--ease-out)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary"
+                />
+              </a>
+            </div>
+
+            <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-hairline bg-surface/80 px-2.5 py-1 text-[10px] text-muted">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#10b981] shadow-[0_0_8px_rgba(16,185,129,.8)]" />
+              <span className="numeric">BLKD v1 · AES-256-GCM · DTLS</span>
+            </div>
+          </div>
+
+          {/* Workspaces column */}
+          <div>
+            <h3 className="m-0 text-[11.5px] font-semibold tracking-[-.01em] text-primary">
+              Workspaces
+            </h3>
+            <ul className="mb-0 mt-4 list-none space-y-2.5 p-0 text-[12.5px]">
+              {FOOTER_WORKSPACES.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="text-muted transition-colors duration-150 hover:text-primary"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Resources column */}
+          <div>
+            <h3 className="m-0 text-[11.5px] font-semibold tracking-[-.01em] text-primary">
+              Resources
+            </h3>
+            <ul className="mb-0 mt-4 list-none space-y-2.5 p-0 text-[12.5px]">
+              {FOOTER_RESOURCES.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    className="text-muted transition-colors duration-150 hover:text-primary"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Project column */}
+          <div>
+            <h3 className="m-0 text-[11.5px] font-semibold tracking-[-.01em] text-primary">
+              Project
+            </h3>
+            <ul className="mb-0 mt-4 list-none space-y-2.5 p-0 text-[12.5px]">
+              <li>
+                <a
+                  href="https://github.com/kishanbuild/BlinkDrop"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-muted transition-colors duration-150 hover:text-primary"
+                >
+                  Source Code
+                  <ArrowUpRight size={11} />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://github.com/kishanbuild/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-muted transition-colors duration-150 hover:text-primary"
+                >
+                  GitHub Profile
+                  <ArrowUpRight size={11} />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="https://x.com/kishanbuild"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-muted transition-colors duration-150 hover:text-primary"
+                >
+                  Follow on X
+                  <ArrowUpRight size={11} />
+                </a>
+              </li>
+              <li>
+                <a
+                  href="/llms.txt"
+                  className="text-muted transition-colors duration-150 hover:text-primary"
+                >
+                  llms.txt
+                </a>
+              </li>
+            </ul>
+          </div>
         </div>
-        <nav className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] text-secondary" aria-label="Footer navigation">
-          <Link href="/security" className="transition-colors duration-150 hover:text-primary">Security</Link>
-          <Link href="/transfer/iphone-to-windows" className="transition-colors duration-150 hover:text-primary">Device guides</Link>
-          <Link href="/alternatives/pairdrop" className="transition-colors duration-150 hover:text-primary">Compare</Link>
-          <a href="https://github.com/kishanbuild/BlinkDrop" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 transition-colors duration-150 hover:text-primary">Source <ArrowUpRight size={11}/></a>
-        </nav>
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="numeric text-[10px] text-muted">BLKD v1 · AES-256-GCM</span>
-          <span className="hidden h-3 w-px bg-hairline sm:inline-block" aria-hidden="true"/>
-          <div className="flex items-center gap-1" aria-label="Social links">
+
+        {/* Bottom signature bar */}
+        <div className="flex flex-col gap-3 border-t border-hairline py-6 text-[11.5px] text-muted sm:flex-row sm:items-center sm:justify-between">
+          <p className="m-0">
+            © 2026 BlinkDrop · Built by{" "}
             <a
               href="https://github.com/kishanbuild/"
               target="_blank"
               rel="noopener noreferrer"
-              aria-label="Kishan on GitHub"
-              className="icon-btn h-8 w-8 text-muted hover:text-primary"
+              className="text-secondary transition-colors duration-150 hover:text-primary"
             >
-              <GithubIcon size={14}/>
+              Kishan Patel
             </a>
-            <a
-              href="https://x.com/kishanbuild"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Kishan on X"
-              className="icon-btn h-8 w-8 text-muted hover:text-primary"
-            >
-              <XIcon size={13}/>
-            </a>
+          </p>
+          <div className="flex flex-wrap items-center gap-3 text-[11px]">
+            <span>No Sign-Up</span>
+            <span aria-hidden="true" className="opacity-50">·</span>
+            <span>Client-Side Crypto</span>
+            <span aria-hidden="true" className="opacity-50">·</span>
+            <span>Offline PWA</span>
           </div>
         </div>
       </div>
+
+      {/* Subtle oversized typographic watermark */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none overflow-hidden text-center font-semibold leading-[0.82] tracking-[-.06em] text-primary opacity-[0.032]"
+        style={{ fontSize: "clamp(4.5rem, 16vw, 13.5rem)" }}
+      >
+        BlinkDrop
+      </div>
     </footer>
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-hairline bg-canvas/90 px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden" aria-label="Mobile navigation">{[{ href: "/nearby", label: "Nearby", icon: Radio },{ href: "/", label: "Drop", icon: FilePlus2 },{ href: "/code-snippets", label: "Code", icon: Code2 },{ href: "/open", label: "Open", icon: ShieldCheck }].map((item) => { const selected = item.href === "/" ? pathname === "/" || pathname === "/txt-share" : pathname === item.href; return <Link key={item.href} href={item.href} className={`relative flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10px] ${selected ? "text-primary" : "text-muted"}`}>{selected && <motion.span layoutId="mobile-tab" className="absolute top-0 h-px w-8 bg-primary"/>}<item.icon size={17} strokeWidth={1.5}/>{item.label}</Link>; })}</nav>
+    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-hairline-strong/70 bg-canvas/88 px-[env(safe-area-inset-left)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Mobile navigation">{[{ href: "/nearby", label: "Nearby", icon: Radio },{ href: "/", label: "Drop", icon: FilePlus2 },{ href: "/code-snippets", label: "Code", icon: Code2 },{ href: "/open", label: "Open", icon: ShieldCheck }].map((item) => { const selected = item.href === "/" ? pathname === "/" || pathname === "/txt-share" : pathname === item.href; return <Link key={item.href} href={item.href} className={`relative flex min-h-[58px] flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors ${selected ? "text-primary" : "text-muted"}`}>{selected && <motion.span layoutId="mobile-tab" className="absolute top-0 h-[2px] w-8 rounded-full bg-[#10b981]"/>}<item.icon size={17} strokeWidth={1.6} className={selected ? "text-[#10b981]" : ""}/>{item.label}</Link>; })}</nav>
     <TransferDrawer/>
     <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} commands={commands}/>
     <AnimatePresence>{iosGuide && <Modal onClose={() => setIosGuide(false)} title="Install BlinkDrop"><div className="space-y-4 text-[13px] leading-relaxed text-secondary"><p>If your browser did not show an install prompt, add the app from its share menu.</p><ol className="space-y-3"><li className="flex gap-3"><span className="numeric text-primary">01</span><span>Tap <strong className="text-primary">Share</strong> in Safari or your browser menu.</span></li><li className="flex gap-3"><span className="numeric text-primary">02</span><span>Choose <strong className="text-primary">Add to Home Screen</strong>, then tap Add.</span></li></ol><p className="text-[11px] text-muted">The standalone app includes the offline decryptor and Nearby workspace. Cross-device signaling still requires connectivity.</p></div></Modal>}</AnimatePresence>
