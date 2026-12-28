@@ -15,13 +15,11 @@
 [![Web Crypto AES-256-GCM](https://img.shields.io/badge/Encryption-AES--256--GCM-10B981?style=flat-square)](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto)
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-38BDF8?style=flat-square&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 
-[Live Demo](https://blinkdrop.vercel.app/) · [GitHub](https://github.com/kishanbuild/) · [X (@kishanbuild)](https://x.com/kishanbuild) · [Walkthrough Video](./public/blinkdrop-demo.webm)
+[Live Demo](https://blinkdrop.kishanbuild.com/) · [GitHub](https://github.com/kishanbuild/) · [X (@kishanbuild)](https://x.com/kishanbuild) · [Walkthrough Video](./public/blinkdrop-demo.webm)
 
 </div>
 
 ---
-
-![BlinkDrop Preview](./public/Preview.png)
 
 ## Overview
 
@@ -88,7 +86,7 @@ npx vitest run
 npm run build
 ```
 
-See [`COMPLETION_REPORT.md`](./COMPLETION_REPORT.md) for exact Supabase/PostgreSQL migration steps, cleanup Edge Function scheduling, and all environment variables.
+Run `supabase/schema.sql` and `supabase/cleanup.sql` in your Supabase SQL Editor when enabling cloud Storage and cross-device Realtime. See `.env.example` for all required and optional environment variables.
 
 ---
 
