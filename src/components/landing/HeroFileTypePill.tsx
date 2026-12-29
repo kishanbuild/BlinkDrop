@@ -8,8 +8,8 @@ import { EASE_OUT_EXPO, SPRING_SNAPPY } from "@/lib/motion";
 const HERO_FILE_TYPES = [
   { label: "PDF", icon: FileText, accent: "#fb7185", back: "#4c1d27", front: "#1f1417" },
   { label: "images", icon: FileImage, accent: "#38bdf8", back: "#0f2c3f", front: "#111b24" },
-  { label: "video", icon: FileVideo2, accent: "#fbbf24", back: "#3c2b0e", front: "#1f1a10" },
-  { label: "doc", icon: FileText, accent: "#60a5fa", back: "#162a47", front: "#111926" },
+  { label: "videos", icon: FileVideo2, accent: "#fbbf24", back: "#3c2b0e", front: "#1f1a10" },
+  { label: "docs", icon: FileText, accent: "#60a5fa", back: "#162a47", front: "#111926" },
   { label: "folder", icon: FolderOpen, accent: "#10b981", back: "#0c3326", front: "#101f19" },
   { label: "code", icon: FileCode2, accent: "#2dd4bf", back: "#0d3230", front: "#101e1d" },
 ] as const;
